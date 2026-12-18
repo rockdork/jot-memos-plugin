@@ -27,6 +27,9 @@ window.addEventListener('unhandledrejection', function(e){ window.__errors.push(
 window.__store = new Map(Object.entries(%s));
 window.__toasts = [];
 window.__downloads = [];
+window.__sessionCalls = [];
+window.__sessionBound = !window.__store.has('__unbound');
+window.__sessionError = null;
 var __origClick = HTMLAnchorElement.prototype.click;
 HTMLAnchorElement.prototype.click = function(){ if (this.download) { window.__downloads.push({ name: this.download }); return; } return __origClick.apply(this, arguments); };
 window.space = {
@@ -36,7 +39,15 @@ window.space = {
     remove: async function(k){ window.__store.delete(k); return { ok: true }; },
     keys: async function(){ return Array.from(window.__store.keys()); }
   },
-  ui: { toast: function(t){ window.__toasts.push(t); }, title: function(){} }
+  ui: { toast: function(t){ window.__toasts.push(t); }, title: function(){} },
+  session: {
+    bound: function(){ return window.__sessionBound; },
+    send: async function(id, sel){
+      if (window.__sessionError) { const e = new Error('stub'); e.code = window.__sessionError; throw e; }
+      window.__sessionCalls.push({ id: id, selection: sel });
+      return { ok: true };
+    }
+  }
 };
 </script>
 """
@@ -407,6 +418,67 @@ SETTINGS_EMPTY = r"""
     assert('empty export does not mark backed up', !st || !st.lastBackupAt, JSON.stringify(st));
 """
 
+AGENT_TEST = r"""
+    await wait(350);
+    let boxes = qa('.ag-checkbox');
+    assert('agent lists active memos', boxes.length === 3, boxes.length);
+    assert('agent hides archived and sorts pinned first', qa('.ag-item')[0].textContent.indexOf('置顶小记') >= 0);
+    assert('agent send disabled initially', q('#ag-send').disabled === true);
+    assert('agent footer prompt', /勾选/.test(q('#ag-count').textContent));
+    boxes[0].click(); boxes[2].click();
+    await wait(30);
+    assert('agent selection enables send', q('#ag-send').disabled === false);
+    assert('agent button counts selection', /2/.test(q('#ag-send').textContent), q('#ag-send').textContent);
+    assert('agent selected card class', qa('.ag-item.is-selected').length === 2);
+    assert('agent count shows chars', /已选 2 条/.test(q('#ag-count').textContent) && /\/ 4000/.test(q('#ag-count').textContent), q('#ag-count').textContent);
+    q('#ag-send').click();
+    await wait(120);
+    assert('agent sends prompt id', window.__sessionCalls.length === 1 && window.__sessionCalls[0].id === 'send-memos', JSON.stringify(window.__sessionCalls));
+    const sent = window.__sessionCalls[0] && window.__sessionCalls[0].selection || '';
+    assert('agent sends selected bodies joined', sent.indexOf('置顶小记') >= 0 && sent.indexOf('第二条小记') >= 0 && sent.indexOf('\n\n') >= 0, sent.slice(0, 80));
+    assert('agent sends only selected', sent.indexOf('超长') < 0);
+    assert('agent toast after send', window.__toasts.some(t => /已发送到当前会话/.test(t)), JSON.stringify(window.__toasts));
+    assert('agent clears selection after send', q('#ag-send').disabled === true && qa('.ag-checkbox:checked').length === 0);
+    boxes = qa('.ag-checkbox');
+    boxes[1].click();
+    await wait(30);
+    assert('agent blocks over 4000 chars', q('#ag-send').disabled === true && /4000/.test(q('#ag-warn').textContent), q('#ag-warn').textContent);
+    q('#ag-send').click();
+    await wait(60);
+    assert('agent does not send over limit', window.__sessionCalls.length === 1);
+    boxes[1].click();
+    await wait(20);
+    q('#ag-selectall').click();
+    await wait(30);
+    assert('agent select all selects all', qa('.ag-checkbox:checked').length === 3);
+    assert('agent select all over limit disables', q('#ag-send').disabled === true);
+    assert('agent select all label flips', /取消全选/.test(q('#ag-selectall').textContent), q('#ag-selectall').textContent);
+    q('#ag-selectall').click();
+    await wait(30);
+    assert('agent clear all works', qa('.ag-checkbox:checked').length === 0);
+    boxes = qa('.ag-checkbox');
+    boxes[0].click();
+    await wait(20);
+    window.__sessionError = 'not_granted';
+    q('#ag-send').click();
+    await wait(100);
+    assert('agent maps permission error', window.__sessionCalls.length === 1 && window.__toasts.some(t => /权限/.test(t)), JSON.stringify(window.__toasts));
+    window.__sessionError = null;
+    assert('agent keeps selection after failure', qa('.ag-checkbox:checked').length === 1);
+    q('#ag-send').click();
+    await wait(120);
+    assert('agent retry succeeds', window.__sessionCalls.length === 2);
+"""
+
+AGENT_UNBOUND = r"""
+    await wait(350);
+    assert('unbound banner visible', getComputedStyle(q('#ag-banner')).display !== 'none' && /没有绑定会话/.test(q('#ag-banner').textContent), q('#ag-banner').textContent);
+    assert('unbound footer hidden', q('#ag-foot').style.display === 'none');
+    assert('unbound no checkboxes', qa('.ag-checkbox').length === 0);
+    assert('unbound empty copy', /只发给当前会话/.test(q('.ag-empty-title').textContent), q('.ag-empty-title').textContent);
+    assert('unbound no send calls', window.__sessionCalls.length === 0);
+"""
+
 
 def run_suite(title, page, store, body):
     harness = (
@@ -469,6 +541,18 @@ def main():
         ("capture", "capture.html", {}, CAPTURE_TEST),
         ("settings", "settings.html", settings_store, SETTINGS_TEST),
         ("settings empty", "settings.html", {"jot-memos:settings": {"language": "auto"}}, SETTINGS_EMPTY),
+        ("agent send", "agent.html", {
+            "jot-memos:settings": {"language": "zh"},
+            "jot-memos:memo:20261218-100000-aaaaaa": {"id": "20261218-100000-aaaaaa", "createdMs": 1766010000000, "body": "置顶小记 #标签", "pinned": True, "archived": False},
+            "jot-memos:memo:20261218-100100-bbbbbb": {"id": "20261218-100100-bbbbbb", "createdMs": 1766010060000, "body": "第二条小记", "pinned": False, "archived": False},
+            "jot-memos:memo:20261218-100200-cccccc": {"id": "20261218-100200-cccccc", "createdMs": 1766010120000, "body": "超长" + "很长" * 2100, "pinned": False, "archived": False},
+            "jot-memos:memo:20261218-100300-dddddd": {"id": "20261218-100300-dddddd", "createdMs": 1766010180000, "body": "归档的不该出现", "pinned": False, "archived": True},
+        }, AGENT_TEST),
+        ("agent unbound", "agent.html", {
+            "__unbound": True,
+            "jot-memos:settings": {"language": "zh"},
+            "jot-memos:memo:20261218-100000-aaaaaa": {"id": "20261218-100000-aaaaaa", "createdMs": 1766010000000, "body": "置顶小记", "pinned": True, "archived": False},
+        }, AGENT_UNBOUND),
     ]
     total_pass, total_fail = 0, 0
     for title, page, store, body in suites:

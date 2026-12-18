@@ -1,13 +1,15 @@
 {
   "name": "jot-memos",
-  "version": "0.2.3",
+  "version": "0.3.0",
   "description": "Quick-capture inspiration memos in the Mira inbox: #tags, search, pin, archive, edit in place, share as image. Data stays in local plugin storage.",
   "extensions": {
     "pro.mira": {
       "apiVersion": 1,
       "displayName": "Jot Memos",
       "displayNameZh": "小记",
-      "permissions": [],
+      "permissions": [
+        "session:prompt"
+      ],
       "contributes": {
         "apps": [
           {
@@ -18,6 +20,25 @@
             "surfaces": [
               "desktop",
               "web"
+            ]
+          },
+          {
+            "id": "agent-send",
+            "title": "Jot Memos → Agent",
+            "titleZh": "小记 → 智能体",
+            "ui": "pro.mira/ui/agent.html",
+            "scope": "session",
+            "surfaces": [
+              "desktop",
+              "web"
+            ],
+            "prompts": [
+              {
+                "id": "send-memos",
+                "title": "Send memos",
+                "titleZh": "发送小记",
+                "prompt": "下面是我从「小记」里选出的内容，请先阅读，再按你的判断帮我整理或回应。\n\n{selection}"
+              }
             ]
           }
         ],

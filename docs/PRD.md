@@ -12,9 +12,14 @@ Obsidian 插件 jot-memos（v1.0.1）已经有完整的速记体验，但只能�
 2. 完整小记面板：卡片流、`#标签`筛选、搜索、置顶、归档/还原、长文折叠、原地编辑、任务勾选、删除后 5 秒撤销。
 3. 分享为图片（4 套模板，复制 / 保存 PNG，截断注明）。
 4. 设置页：语言、默认展示方式、默认分享模板、JSON / Markdown 导出与导入、上次备份时间与超期提醒。
-5. 零权限，上架审核成本最低。
+5. 会话侧边页「小记 → 智能体」：勾选一条或多条小记，带固定模板发进当前会话（`space.session.send`）。
+6. 权限最小化：只申请 `session:prompt`，不申请 `session:read`，上架审核成本尽量低。
 
-## 非目标（v0.1）
+## 非目标
+
+- 选择指定 bot / 智能体列表发送（当前 Mira SDK 不支持；只能发到当前绑定会话）。
+- 卡片级「一键发给智能体」入口（无卡片 slot，改用会话侧边页）。
+- 读取会话标题、消息或智能体名称（不申请 `session:read`，面板只静态提示「发送到当前会话」）。
 
 - 纯 Markdown 文件作为数据真源（Mira 插件页面无文件系统；走本地程序需 `host:run`，链路重）。
 - `[[双链]]`（无 Vault / metadataCache）。
@@ -28,6 +33,15 @@ Obsidian 插件 jot-memos（v1.0.1）已经有完整的速记体验，但只能�
 | 收件箱顶栏弹层 | `contributes.slots[slot=inbox.header]`，`ui: capture.html`，width 420 / maxHeight 520 | 快速记一条、看最近 5 条 |
 | 独立面板页 | `contributes.apps[id=memos]`，`ui: app.html`，desktop + web | 完整管理 |
 | 设置页 | `contributes.settings.ui` | 偏好与备份 |
+| 会话侧边页 | `contributes.apps[id=agent-send, scope=session]`，`ui: agent.html`，desktop + web | 勾选小记发给当前会话智能体 |
+
+## 权限与发送
+
+- 清单声明 `permissions: ["session:prompt"]`（高风险，上架时人工复核）；不声明 `session:read`。
+- 入口：每个会话独立的「小记 → 智能体」标签页；无会话时 `space.session.bound()` 为 false，页面只显示未绑定提示。
+- 发送：`space.session.send("send-memos", text)`，须由点击触发；`text` 为选中未归档小记正文按列表顺序以空行连接。
+- 校验：选中正文拼接后超过 4000 字符时禁用发送并提示少选几条；发送成功清空勾选，失败保留勾选并按 `no_session` / `needs_gesture` / `not_granted` / `not_open_to_you` 给出提示。
+- 固定模板（manifest `prompts[0]`）：`下面是我从「小记」里选出的内容，请先阅读，再按你的判断帮我整理或回应。\n\n{selection}`。
 
 ## 数据模型
 
@@ -57,5 +71,5 @@ Obsidian 插件 jot-memos（v1.0.1）已经有完整的速记体验，但只能�
 ## 验收
 
 - `mirasim-publish plugin check .` 0 findings。
-- `tests/test-pages.py` 全部 PASS：增删改查、标签、搜索、置顶、归档、折叠、标签联想、分享弹窗、快捷键弹窗、草稿、导入导出。
-- `plugin dev` 挂载后在 Mira 实机走查（浅色 / 深色）：slot 弹层、面板、设置页、复制/保存图片。
+- `tests/test-pages.py` 全部 PASS：增删改查、标签、搜索、置顶、归档、折叠、标签联想、分享弹窗、快捷键弹窗、草稿、导入导出、会话侧边页发送/未绑定/超限/权限错误。
+- `plugin dev` 挂载后在 Mira 实机走查（浅色 / 深色）：slot 弹层、面板、设置页、会话侧边页、复制/保存图片。
