@@ -5066,7 +5066,7 @@ window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\"
         const footEl = card.querySelector(".gm-card-foot");
         if (bodyEl && footEl) this.startEditCard(card, memo, bodyEl, footEl);
       });
-      addItem("share-2", t("分享为图片", "Share as image"), () => {
+      addItem("share-2", t("分享", "Share"), () => {
         this.openShareMemo(memo);
       });
       menu.createDiv({ cls: "gm-more-sep" });
@@ -5380,7 +5380,7 @@ window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\"
       );
       addRow(
         t("默认分享模板", "Default share template"),
-        t("分享为图片时默认使用的样式。", "Default style when sharing as an image."),
+        t("分享时默认使用的样式。", "Default style when sharing."),
         makeSelect(
           SHARE_TEMPLATES.map((x) => ({ value: x.id, label: shareTemplateName(x) })),
           this.settings.shareTemplate,

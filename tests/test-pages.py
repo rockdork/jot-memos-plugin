@@ -185,7 +185,7 @@ APP_CORE = r"""
     await wait(300);
     assert('body updated', allMemos().some(m => m.body === '#工作 第二条已改'), JSON.stringify(allMemos().map(m => m.body)));
 
-    (await cardMenu(qa('.gm-card')[0], '分享为图片')).click();
+    (await cardMenu(qa('.gm-card')[0], '分享')).click();
     await wait(200);
     assert('share modal open', !!q('.gm-share-modal'));
     const shareX = q('.gm-share-modal .gm-modal-x');
@@ -193,7 +193,7 @@ APP_CORE = r"""
     shareX.click();
     await wait(80);
     assert('share close button works', !q('.gm-share-modal'));
-    (await cardMenu(qa('.gm-card')[0], '分享为图片')).click();
+    (await cardMenu(qa('.gm-card')[0], '分享')).click();
     await wait(200);
     const canvas = q('.gm-share-canvas');
     assert('share canvas 1080', canvas && canvas.width === 1080, canvas && (canvas.width + 'x' + canvas.height));
