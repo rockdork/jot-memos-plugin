@@ -498,6 +498,51 @@ SEND_UNBOUND = r"""
     assert('unbound no send calls', window.__sessionCalls.length === 0);
 """
 
+LIST_MARK_TEST = r"""
+    await wait(350);
+    const rendered = q('.gm-md-marker');
+    const renderedColor = getComputedStyle(rendered).color;
+    q('.gm-card').dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+    await wait(150);
+    const marks = qa('.gm-card-editor .gm-editor-list-mark');
+    assert('ordered markers highlighted while editing', marks.length === 2, marks.length);
+    assert('editor marker color matches rendered card', marks.every(m => getComputedStyle(m).color === renderedColor), marks.map(m => getComputedStyle(m).color).join(',') + ' vs ' + renderedColor);
+    assert('editor marker fully opaque', marks.every(m => getComputedStyle(m).opacity === '1'));
+"""
+
+UNORDERED_TEST = r"""
+    await wait(350);
+    const uls = qa('.gm-md-ul-item');
+    assert('unordered list rows rendered', uls.length === 2, uls.length);
+    assert('unordered bullet uses styled dot', uls[0].querySelector('.gm-md-marker').textContent === '');
+    assert('nested unordered item indented', uls[1].style.paddingLeft === '16px', uls[1].style.paddingLeft);
+    assert('ordered marker still shows number', q('.gm-md-ol-item .gm-md-marker').textContent === '1.');
+"""
+
+TOOLTIP_TEST = r"""
+    await wait(350);
+    const searchBtn = q('.gm-actions button[aria-label="搜索小记"]');
+    const archiveBtn = q('.gm-actions button[aria-label="查看归档"]');
+    const moreBtn = q('.gm-actions button[aria-label="更多"]');
+    assert('header search has tooltip', searchBtn && searchBtn.getAttribute('data-tip') === '搜索小记');
+    assert('header archive has tooltip', archiveBtn && archiveBtn.getAttribute('data-tip') === '查看归档');
+    assert('header more has tooltip', moreBtn && moreBtn.getAttribute('data-tip') === '更多');
+    const pinBtn = q('.gm-card button[aria-label="置顶"]');
+    const cardArchiveBtn = q('.gm-card button[aria-label="归档"]');
+    const cardMoreBtn = q('.gm-card button[aria-label="更多操作"]');
+    assert('card pin has tooltip', pinBtn && pinBtn.getAttribute('data-tip') === '置顶');
+    assert('card archive has tooltip', cardArchiveBtn && cardArchiveBtn.getAttribute('data-tip') === '归档');
+    assert('card more has tooltip', cardMoreBtn && cardMoreBtn.getAttribute('data-tip') === '更多操作');
+    assert('format buttons have tooltip', qa('.gm-format-bar button').length >= 5 && qa('.gm-format-bar button').every(b => !!b.getAttribute('data-tip')));
+    const tipContent = getComputedStyle(searchBtn, '::after').content;
+    assert('tooltip bubble css renders label', tipContent.indexOf('搜索小记') >= 0, tipContent);
+    assert('tooltip hidden until hover', getComputedStyle(searchBtn, '::after').opacity === '0');
+    archiveBtn.click();
+    await wait(200);
+    assert('archive toggle updates tooltip', archiveBtn.getAttribute('data-tip') === '返回小记' && archiveBtn.getAttribute('aria-label') === '返回小记', archiveBtn.getAttribute('data-tip'));
+    assert('card unarchive has tooltip', q('.gm-card button[aria-label="取消归档"]').getAttribute('data-tip') === '取消归档');
+"""
+
 
 def run_suite(title, page, store, body):
     harness = (
@@ -572,6 +617,19 @@ def main():
             "jot-memos:settings": {"language": "zh", "lastBackupAt": 9999999999999},
             "jot-memos:memo:20261218-100000-aaaaaa": {"id": "20261218-100000-aaaaaa", "createdMs": 1766010000000, "body": "未绑定会话也能用主面板", "pinned": True, "archived": False},
         }, SEND_UNBOUND),
+        ("list marker color", "app.html", {
+            "jot-memos:settings": {"language": "zh"},
+            "jot-memos:memo:20261218-100000-aaaaaa": {"id": "20261218-100000-aaaaaa", "createdMs": 1766010000000, "body": "1. 第一项\n2. 第二项", "pinned": False, "archived": False},
+        }, LIST_MARK_TEST),
+        ("unordered list rendering", "app.html", {
+            "jot-memos:settings": {"language": "zh", "lastBackupAt": 9999999999999},
+            "jot-memos:memo:20261218-100000-aaaaaa": {"id": "20261218-100000-aaaaaa", "createdMs": 1766010000000, "body": "- 无序项\n  - 嵌套项\n1. 有序项", "pinned": False, "archived": False},
+        }, UNORDERED_TEST),
+        ("tooltips", "app.html", {
+            "jot-memos:settings": {"language": "zh"},
+            "jot-memos:memo:20261218-100000-aaaaaa": {"id": "20261218-100000-aaaaaa", "createdMs": 1766010000000, "body": "带悬浮提示的小记", "pinned": False, "archived": False},
+            "jot-memos:memo:20261218-100100-bbbbbb": {"id": "20261218-100100-bbbbbb", "createdMs": 1766010060000, "body": "已归档的小记", "pinned": False, "archived": True},
+        }, TOOLTIP_TEST),
     ]
     total_pass, total_fail = 0, 0
     for title, page, store, body in suites:
