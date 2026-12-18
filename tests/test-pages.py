@@ -711,6 +711,28 @@ SETTINGS_MODAL_TEST = r"""
     assert('settings modal closes with escape', !q('.gm-settings-modal'));
 """
 
+CARD_MENU_HOVER_TEST = r"""
+    await wait(350);
+    const more = q('.gm-card button[aria-label="更多操作"]');
+    more.dispatchEvent(new MouseEvent('mouseenter', { bubbles: false }));
+    await wait(180);
+    assert('hover opens card menu', !!q('.gm-card-menu'));
+    assert('hover menu has actions', qa('.gm-card-menu .gm-more-item').length === 3, qa('.gm-card-menu .gm-more-item').length);
+    assert('card more tooltip hidden while menu open', getComputedStyle(more, '::after').opacity === '0');
+    more.click();
+    await wait(60);
+    assert('click after hover keeps menu open', !!q('.gm-card-menu'));
+    more.click();
+    await wait(60);
+    assert('second click closes menu', !q('.gm-card-menu'));
+    more.dispatchEvent(new MouseEvent('mouseenter', { bubbles: false }));
+    await wait(180);
+    assert('hover opens menu again', !!q('.gm-card-menu'));
+    more.dispatchEvent(new MouseEvent('mouseleave', { bubbles: false }));
+    await wait(320);
+    assert('mouseleave closes hover menu', !q('.gm-card-menu'));
+"""
+
 
 def run_suite(title, page, store, body):
     harness = (
@@ -814,6 +836,10 @@ def main():
             "jot-memos:settings": {"language": "zh", "defaultFullText": False, "shareTemplate": "paper", "lastBackupAt": 9999999999999},
             "jot-memos:memo:a": {"id": "a", "createdMs": 1766010000000, "body": "原有小记 #测试", "pinned": False, "archived": False},
         }, SETTINGS_MODAL_TEST),
+        ("card menu hover", "app.html", {
+            "jot-memos:settings": {"language": "zh", "lastBackupAt": 9999999999999},
+            "jot-memos:memo:a": {"id": "a", "createdMs": 1766010000000, "body": "悬浮三点的小记 #测试", "pinned": False, "archived": False},
+        }, CARD_MENU_HOVER_TEST),
     ]
     total_pass, total_fail = 0, 0
     for title, page, store, body in suites:

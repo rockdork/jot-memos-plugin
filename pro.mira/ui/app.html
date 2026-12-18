@@ -1963,6 +1963,8 @@ input.gm-folder-input {
 .gm-card-menu button.gm-more-item.is-danger .gm-more-item-icon { color: var(--gm-red); }
 .gm-card-menu button.gm-more-item.is-danger:hover { background: color-mix(in srgb, var(--gm-red) 14%, transparent); }
 .gm-card-btn.is-open { background: var(--gm-hover); color: var(--gm-fg); }
+/* 三点菜单悬浮展开时，隐藏按钮自身的「更多操作」气泡，避免盖住菜单 */
+.gm-card-more.is-open::after { opacity: 0 !important; transition: none; }
 /* 弹窗右上角关闭按钮（Mira 里的弹窗没有 Obsidian 自带的关闭叉） */
 .gm-modal-x {
   flex: 0 0 auto;
@@ -5010,11 +5012,40 @@ window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\"
         () => this.toggleCardMenu(m, moreBtn)
       );
       moreBtn.classList.add("gm-card-more");
+      let hoverOpenTimer = null;
+      const cancelHoverOpen = () => {
+        if (hoverOpenTimer) {
+          clearTimeout(hoverOpenTimer);
+          hoverOpenTimer = null;
+        }
+      };
+      moreBtn.addEventListener("mouseenter", () => {
+        if (this._cardMenu && this._cardMenuAnchor === moreBtn) return;
+        cancelHoverOpen();
+        hoverOpenTimer = setTimeout(() => {
+          hoverOpenTimer = null;
+          if (this._cardMenu && this._cardMenuAnchor === moreBtn) return;
+          this.openCardMenu(m, moreBtn, true);
+        }, 110);
+      });
+      moreBtn.addEventListener("mouseleave", cancelHoverOpen);
     }
 
     toggleCardMenu(memo, anchor) {
       if (this._cardMenu && this._cardMenuAnchor === anchor) {
+        if (this._cardMenu.openedByHover) {
+          this._cardMenu.openedByHover = false;
+          return;
+        }
         this.closeCardMenu();
+        return;
+      }
+      this.openCardMenu(memo, anchor, false);
+    }
+
+    openCardMenu(memo, anchor, fromHover) {
+      if (this._cardMenu && this._cardMenuAnchor === anchor) {
+        if (!fromHover) this._cardMenu.openedByHover = false;
         return;
       }
       this.closeCardMenu();
@@ -5083,7 +5114,7 @@ window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\"
       window.addEventListener("scroll", onScroll, true);
       anchor.classList.add("is-open");
       anchor.setAttribute("aria-expanded", "true");
-      this._cardMenu = { menu, anchor, onDown, onKey, onScroll, scheduleHoverClose, cancelHoverClose, clearHoverTimer: cancelHoverClose };
+      this._cardMenu = { menu, anchor, onDown, onKey, onScroll, scheduleHoverClose, cancelHoverClose, clearHoverTimer: cancelHoverClose, openedByHover: !!fromHover };
       this._cardMenuAnchor = anchor;
     }
 
