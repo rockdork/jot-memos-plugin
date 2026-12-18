@@ -120,7 +120,7 @@ body { overflow-y: auto; }
     memo: "jot-memos:memo:",
     settings: "jot-memos:settings",
   };
-  const VERSION = "0.2.0";
+  const VERSION = "0.2.1";
   const REPO_URL = "https://github.com/rockdork/jot-memos-mira";
   const SHARE_TEMPLATES = [
     { id: "paper", zh: "纸白", en: "Paper" },
@@ -132,6 +132,7 @@ body { overflow-y: auto; }
   const BACKUP_INTERVAL_MS = 7 * 24 * 60 * 60 * 1000;
   let UI_LANG = "zh";
   let settings = Object.assign({}, DEFAULT_SETTINGS);
+  let hasMemos = false;
 
   function systemLocale() {
     return (typeof navigator !== "undefined" && (navigator.language || navigator.userLanguage)) || "";
@@ -392,10 +393,16 @@ body { overflow-y: auto; }
   }
 
   function backupStatusWarn() {
-    return !settings.lastBackupAt || Date.now() - settings.lastBackupAt > BACKUP_INTERVAL_MS;
+    return hasMemos && (!settings.lastBackupAt || Date.now() - settings.lastBackupAt > BACKUP_INTERVAL_MS);
   }
 
   function backupStatusText() {
+    if (!hasMemos) {
+      return t(
+        "还没有小记。记下几条后再回来导出备份。",
+        "No memos yet. Come back and export a backup once you have written some."
+      );
+    }
     if (!settings.lastBackupAt) {
       return t(
         "还没有备份过。数据只存在本机，建议导出一次。",
@@ -412,6 +419,7 @@ body { overflow-y: auto; }
 
   async function render() {
     await loadSettings();
+    hasMemos = (await loadMemos()).length > 0;
     document.documentElement.lang = UI_LANG === "zh" ? "zh-CN" : "en";
     try {
       if (space.ui && typeof space.ui.title === "function") space.ui.title(t("小记设置", "Jot Memos settings"));
@@ -507,6 +515,10 @@ body { overflow-y: auto; }
     };
     exportJsonBtn.addEventListener("click", async () => {
       const memos = await loadMemos();
+      if (!memos.length) {
+        toast(t("还没有小记可导出", "No memos to export yet"));
+        return;
+      }
       const dt = new Date();
       const stamp = dt.getFullYear() + pad2(dt.getMonth() + 1) + pad2(dt.getDate()) + "-" + pad2(dt.getHours()) + pad2(dt.getMinutes());
       download("jot-memos-backup-" + stamp + ".json", buildJsonExport(memos), "application/json");
@@ -514,6 +526,10 @@ body { overflow-y: auto; }
     });
     exportMdBtn.addEventListener("click", async () => {
       const memos = await loadMemos();
+      if (!memos.length) {
+        toast(t("还没有小记可导出", "No memos to export yet"));
+        return;
+      }
       const dt = new Date();
       const stamp = dt.getFullYear() + pad2(dt.getMonth() + 1) + pad2(dt.getDate()) + "-" + pad2(dt.getHours()) + pad2(dt.getMinutes());
       download("jot-memos-backup-" + stamp + ".md", buildMarkdownExport(memos), "text/markdown");
@@ -530,7 +546,11 @@ body { overflow-y: auto; }
       if (!f) return;
       try {
         const text = await f.text();
-        await handleImportText(text);
+        const ok = await handleImportText(text);
+        if (ok) {
+          hasMemos = (await loadMemos()).length > 0;
+          updateBackupStatus();
+        }
       } catch (e) {
         toast(t("读取文件失败", "Failed to read the file"));
       }
@@ -551,7 +571,11 @@ body { overflow-y: auto; }
         return;
       }
       const res = await handleImportText(text);
-      if (res) pasteArea.value = "";
+      if (res) {
+        pasteArea.value = "";
+        hasMemos = (await loadMemos()).length > 0;
+        updateBackupStatus();
+      }
     });
     root.appendChild(importPasteBtn);
 

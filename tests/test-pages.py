@@ -392,6 +392,20 @@ SETTINGS_TEST = r"""
 """
 
 
+SETTINGS_EMPTY = r"""
+    await wait(400);
+    const status = q('.st-backup-status');
+    assert('empty library status is neutral', status && !status.classList.contains('is-warn'), status && status.className);
+    assert('empty library status copy', status && status.textContent.indexOf('还没有小记') >= 0, status && status.textContent);
+    const btns = qa('button.st-btn');
+    btns.find(b => /导出 JSON/.test(b.textContent)).click(); await wait(120);
+    assert('no download when empty', window.__downloads.length === 0, JSON.stringify(window.__downloads));
+    assert('empty export toast', window.__toasts.some(t => /还没有小记可导出/.test(t)), JSON.stringify(window.__toasts));
+    const st = window.__store.get('jot-memos:settings');
+    assert('empty export does not mark backed up', !st || !st.lastBackupAt, JSON.stringify(st));
+"""
+
+
 def run_suite(title, page, store, body):
     harness = (
         open(os.path.join(UI, page), encoding="utf-8").read()
@@ -452,6 +466,7 @@ def main():
         ("app fresh backup", "app.html", fresh_store, APP_FRESH_BACKUP),
         ("capture", "capture.html", {}, CAPTURE_TEST),
         ("settings", "settings.html", settings_store, SETTINGS_TEST),
+        ("settings empty", "settings.html", {"jot-memos:settings": {"language": "auto"}}, SETTINGS_EMPTY),
     ]
     total_pass, total_fail = 0, 0
     for title, page, store, body in suites:

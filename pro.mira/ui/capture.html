@@ -580,6 +580,7 @@ window.__GM_ARROW_UP__ = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\"
     input.focus();
     const len = input.value.length;
     try { input.setSelectionRange(len, len); } catch (e) { /* 忽略 */ }
+    ensureCaretVisible(input);
 
     input.addEventListener("input", () => {
       autoGrow();

@@ -45,7 +45,9 @@ Obsidian 插件 jot-memos（v1.0.1）已经有完整的速记体验，但只能�
 - JSON：`{ app: "jot-memos", format: 1, exportedAt, memos: [{ created, createdMs, pinned, archived, body }] }`
 - Markdown：每条 `<!-- memo:{"createdMs":…,"pinned":…,"archived":…} -->` + 正文，可原样回导。
 - 导入：追加新小记；`createdMs + body` 相同的条目跳过。
-- 备份提醒：导出成功写入 `lastBackupAt`；有内容且从未备份或距上次超过 7 天时，面板顶部显示提醒条（可忽略 3 天），设置页标黄。
+- 备份提醒：有内容时导出成功写入 `lastBackupAt`；从未备份或距上次超过 7 天时，面板顶部显示提醒条（可忽略 3 天），设置页标黄。没有小记时导出不标记备份、状态保持中性。
+- 删除确认文案与撤销一致：删除后 5 秒内可撤销，之后不可恢复。
+- 草稿恢复时自动把光标放到末尾并滚到可见位置；输入超过高度后按光标位置自动跟随滚动。
 
 ## 稳定性与性能要点
 

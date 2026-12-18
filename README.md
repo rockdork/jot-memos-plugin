@@ -51,8 +51,8 @@
 ## 怎么用
 
 - **记一条**：收件箱顶栏的「记一条」按钮 → 弹层里写 → Enter。或者打开「小记」面板（右侧栏 应用 › 插件页面，或 ⌘K 搜「小记」）在顶部输入框记。
-- **管小记**：标签芯片筛选、放大镜搜索、卡片悬停出现置顶 / 归档 / 分享 / 删除，双击卡片编辑。
-- **备份**：Settings › Plugins › Mira 插件 › 小记 › 设置，导出 JSON / Markdown；导入时自动跳过重复（同正文同时间）。
+- **管小记**：标签芯片筛选、放大镜搜索、卡片右下角「⋯」菜单管理置顶 / 归档 / 分享 / 删除，双击卡片编辑。
+- **备份**：在 Mira 的插件设置页（小记 › 设置）导出 JSON / Markdown；导入时自动跳过重复（同正文同时间）。没有小记时不会标记为已备份。
 
 ## 数据模型
 
@@ -92,7 +92,7 @@ $P plugin dev .      # 热挂载到本机 Mira（约 0.3s 自动重载）
 
 ```text
 plugin.json                  Mira 插件清单（name=jot-memos，含 pro.mira 扩展）
-pro.mira/ui/app.html         小记面板（卡片流 / 分享图 / 编辑 / 备份入口不在面板）
+pro.mira/ui/app.html         小记面板（卡片流 / 分享图 / 编辑 / 卡片菜单）
 pro.mira/ui/capture.html     收件箱顶栏弹层速记
 pro.mira/ui/settings.html    设置与数据备份
 docs/PRD.md                  产品需求与边界

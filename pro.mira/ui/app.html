@@ -2537,6 +2537,7 @@ window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\"
       this._activeEdit = null;
       this._startingEdit = false;
       this._lastLang = "";
+      this._lastDraft = "";
     }
 
     async init() {
@@ -2734,7 +2735,8 @@ window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\"
 
     setDraft(text) {
       const val = text || "";
-      if ((this.settings.captureDraft || "") === val) return;
+      if (this._lastDraft === val) return;
+      this._lastDraft = val;
       if (this._draftTimer) window.clearTimeout(this._draftTimer);
       this._draftTimer = window.setTimeout(() => {
         this._draftTimer = 0;
@@ -2744,6 +2746,7 @@ window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\"
     }
 
     clearDraft() {
+      this._lastDraft = "";
       if (this._draftTimer) {
         window.clearTimeout(this._draftTimer);
         this._draftTimer = 0;
@@ -2958,10 +2961,16 @@ window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\"
       this.expandAll = !!this.settings.defaultFullText;
 
       const draft = await this.readDraft();
+      this._lastDraft = draft || "";
       if (draft) {
         this.captureInput.value = draft;
         this.autoGrow();
-        if (this.captureBackdrop) this.renderEditorHighlight(this.captureInput, this.captureBackdrop);
+        try { this.captureInput.setSelectionRange(draft.length, draft.length); } catch (e) { /* 忽略 */ }
+        ensureCaretVisible(this.captureInput);
+        if (this.captureBackdrop) {
+          this.renderEditorHighlight(this.captureInput, this.captureBackdrop);
+          this.captureBackdrop.scrollTop = this.captureInput.scrollTop;
+        }
       }
       this.updateSaveBtn();
     }
@@ -4102,7 +4111,7 @@ window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\"
       const preview = raw.length > 80 ? raw.slice(0, 80) + "…" : raw;
       const modal = openModal("gm-confirm-modal");
       modal.box.createDiv({ cls: "gm-confirm-title", text: t("删除这条小记？", "Delete this memo?") });
-      modal.box.createDiv({ cls: "gm-confirm-desc", text: t("删除后不可恢复。", "Deleting cannot be undone.") });
+      modal.box.createDiv({ cls: "gm-confirm-desc", text: t("删除后 5 秒内可撤销，之后不可恢复。", "You can undo within 5 seconds; after that it is permanent.") });
       if (preview) modal.box.createDiv({ cls: "gm-confirm-quote", text: preview });
       const btns = modal.box.createDiv({ cls: "gm-confirm-btns" });
       const cancelBtn = btns.createEl("button", { cls: "gm-confirm-cancel", text: t("取消", "Cancel"), attr: { type: "button" } });
