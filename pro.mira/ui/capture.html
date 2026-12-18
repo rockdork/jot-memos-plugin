@@ -100,10 +100,12 @@ body { overflow: hidden; }
 .qm-save.has-value { background: var(--gm-primary); color: var(--gm-on-primary); }
 .qm-save.has-value:hover { background: var(--gm-primary-hover); transform: translateY(-1px); }
 .qm-save:disabled { cursor: default; }
-.qm-recent { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding-bottom: 2px; }
+.qm-recent { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding-bottom: 2px; scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--gm-faint) 42%, transparent) transparent; }
 .qm-recent:empty { display: none; }
-.qm-recent::-webkit-scrollbar { width: 6px; }
-.qm-recent::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--gm-faint) 35%, transparent); border-radius: 3px; }
+.qm-recent::-webkit-scrollbar { width: 8px; height: 8px; background: transparent; }
+.qm-recent::-webkit-scrollbar-track { background: transparent; }
+.qm-recent::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--gm-faint) 42%, transparent); border: 2px solid transparent; background-clip: padding-box; border-radius: 999px; }
+.qm-recent::-webkit-scrollbar-thumb:hover { background: color-mix(in srgb, var(--gm-faint) 68%, transparent); border: 2px solid transparent; background-clip: padding-box; }
 .qm-recent-title { font-size: 10.5px; font-weight: 600; letter-spacing: .04em; color: var(--gm-faint); padding: 2px 2px 0; }
 .qm-recent-card { flex: 0 0 auto; padding: 8px 10px; border: 1px solid color-mix(in srgb, var(--gm-border) 55%, transparent); border-radius: 10px; background: var(--gm-card); display: flex; flex-direction: column; gap: 3px; }
 .qm-recent-meta { display: flex; align-items: center; gap: 6px; color: var(--gm-faint); font-size: 10.5px; }
