@@ -5346,7 +5346,7 @@ window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\"
       addSection(t("常规", "General"));
       addRow(
         t("界面语言", "Interface language"),
-        "",
+        t("小记界面的显示语言，默认跟随 Mira。", "Language for Jot Memos; follows Mira by default."),
         makeSelect(
           [
             { value: "auto", label: t("自动", "Auto") },
@@ -5366,7 +5366,7 @@ window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\"
       );
       addRow(
         t("默认展示", "Default card display"),
-        "",
+        t("打开小记时，卡片默认收起或展开全文。", "Whether cards start collapsed or expanded."),
         makeSelect(
           [
             { value: "collapse", label: t("默认收起", "Collapsed by default") },
@@ -5380,7 +5380,7 @@ window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\"
       );
       addRow(
         t("默认分享模板", "Default share template"),
-        "",
+        t("分享为图片时默认使用的样式。", "Default style when sharing as an image."),
         makeSelect(
           SHARE_TEMPLATES.map((x) => ({ value: x.id, label: shareTemplateName(x) })),
           this.settings.shareTemplate,
@@ -5391,7 +5391,11 @@ window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\"
         )
       );
 
-      addSection(t("数据", "Data"));
+      addSection(t("备份与恢复", "Backup & restore"));
+      body.createDiv({
+        cls: "gm-set-desc",
+        text: t("导出用于备份；导入用于恢复，会追加小记并跳过重复。", "Export for backup; import restores memos and skips duplicates."),
+      });
       const statusEl = body.createDiv({ cls: "gm-set-status" });
       const updateStatus = () => {
         const hasMemos = this.memos.length > 0;
@@ -5399,9 +5403,9 @@ window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\"
         const warn = hasMemos && (!last || Date.now() - last > BACKUP_INTERVAL_MS);
         let textVal;
         if (!hasMemos) {
-          textVal = t("还没有小记", "No memos yet");
+          textVal = t("暂无小记可备份", "No memos to back up");
         } else if (!last) {
-          textVal = t("未备份，数据只在本机", "Not backed up — data is local only");
+          textVal = t("还未备份 · 数据只保存在本机", "Not backed up · data is local only");
         } else {
           const base = t("上次备份：" + fmtBackupTime(last), "Last backup: " + fmtBackupTime(last));
           if (warn) {
@@ -5453,7 +5457,7 @@ window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\"
 
       const fileBtn = btnRow.createEl("button", {
         cls: "gm-set-btn",
-        text: t("导入文件", "Import file"),
+        text: t("从文件导入", "Import file"),
         attr: { type: "button" },
       });
       const fileInput = document.createElement("input");
@@ -5482,12 +5486,12 @@ window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\"
         cls: "gm-set-paste",
         attr: {
           rows: "3",
-          placeholder: t("粘贴备份文本…", "Paste backup text…"),
+          placeholder: t("粘贴备份内容（JSON / Markdown）", "Paste backup content (JSON / Markdown)"),
         },
       });
       const pasteBtn = body.createEl("button", {
         cls: "gm-set-btn gm-set-paste-btn",
-        text: t("导入文本", "Import text"),
+        text: t("从文本导入", "Import text"),
         attr: { type: "button" },
       });
       pasteBtn.addEventListener("click", async () => {
@@ -5506,7 +5510,7 @@ window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\"
 
       body.createDiv({
         cls: "gm-set-about",
-        text: t("与 Mira 设置共用 · v" + VERSION, "Shared with Mira settings · v" + VERSION),
+        text: t("与 Mira 插件设置页共用 · v" + VERSION, "Shared with Mira plugin settings · v" + VERSION),
       });
     }
 

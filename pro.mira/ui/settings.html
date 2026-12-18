@@ -399,10 +399,10 @@ body { overflow-y: auto; }
 
   function backupStatusText() {
     if (!hasMemos) {
-      return t("还没有小记", "No memos yet");
+      return t("暂无小记可备份", "No memos to back up");
     }
     if (!settings.lastBackupAt) {
-      return t("未备份，数据只在本机", "Not backed up — data is local only");
+      return t("还未备份 · 数据只保存在本机", "Not backed up · data is local only");
     }
     const base = t("上次备份：" + fmtBackupTime(settings.lastBackupAt), "Last backup: " + fmtBackupTime(settings.lastBackupAt));
     if (backupStatusWarn()) {
@@ -428,7 +428,7 @@ body { overflow-y: auto; }
     root.appendChild(
       makeRow(
         t("界面语言", "Interface language"),
-        "",
+        t("小记界面的显示语言，默认跟随 Mira。", "Language for Jot Memos; follows Mira by default."),
         makeSelect(
           [
             { value: "auto", label: t("自动", "Auto") },
@@ -447,7 +447,7 @@ body { overflow-y: auto; }
     root.appendChild(
       makeRow(
         t("默认展示", "Default card display"),
-        "",
+        t("打开小记时，卡片默认收起或展开全文。", "Whether cards start collapsed or expanded."),
         makeSelect(
           [
             { value: "collapse", label: t("默认收起", "Collapsed by default") },
@@ -464,7 +464,7 @@ body { overflow-y: auto; }
     root.appendChild(
       makeRow(
         t("默认分享模板", "Default share template"),
-        "",
+        t("分享为图片时默认使用的样式。", "Default style when sharing as an image."),
         makeSelect(
           SHARE_TEMPLATES.map((x) => ({ value: x.id, label: t(x.zh, x.en) })),
           settings.shareTemplate,
@@ -476,7 +476,8 @@ body { overflow-y: auto; }
       )
     );
 
-    root.appendChild(el("h2", "st-h2", t("数据", "Data")));
+    root.appendChild(el("h2", "st-h2", t("备份与恢复", "Backup & restore")));
+    root.appendChild(el("div", "st-desc", t("导出用于备份；导入用于恢复，会追加小记并跳过重复。", "Export for backup; import restores memos and skips duplicates.")));
     const statusEl = el("div", "st-backup-status");
     root.appendChild(statusEl);
     const updateBackupStatus = () => {
@@ -493,7 +494,7 @@ body { overflow-y: auto; }
     fileInput.accept = ".json,.md,application/json,text/markdown,text/plain";
     fileInput.className = "st-file";
     fileInput.style.display = "none";
-    const importFileBtn = el("button", "st-btn", t("导入文件", "Import file"));
+    const importFileBtn = el("button", "st-btn", t("从文件导入", "Import file"));
     btnRow.appendChild(exportJsonBtn);
     btnRow.appendChild(exportMdBtn);
     btnRow.appendChild(importFileBtn);
@@ -548,9 +549,9 @@ body { overflow-y: auto; }
     const pasteArea = document.createElement("textarea");
     pasteArea.className = "st-paste";
     pasteArea.rows = 3;
-    pasteArea.placeholder = t("粘贴备份文本…", "Paste backup text…");
+    pasteArea.placeholder = t("粘贴备份内容（JSON / Markdown）", "Paste backup content (JSON / Markdown)");
     root.appendChild(pasteArea);
-    const importPasteBtn = el("button", "st-btn", t("导入文本", "Import text"));
+    const importPasteBtn = el("button", "st-btn", t("从文本导入", "Import text"));
     importPasteBtn.addEventListener("click", async () => {
       const text = pasteArea.value.trim();
       if (!text) {
@@ -566,7 +567,7 @@ body { overflow-y: auto; }
     });
     root.appendChild(importPasteBtn);
 
-    root.appendChild(el("div", "st-foot", "v" + VERSION));
+    root.appendChild(el("div", "st-foot", t("与面板「更多 › 设置」共用 · v" + VERSION, "Shared with More › Settings · v" + VERSION)));
   }
 
   async function handleImportText(text) {

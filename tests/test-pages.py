@@ -377,7 +377,7 @@ CAPTURE_TEST = r"""
 SETTINGS_TEST = r"""
     await wait(500);
     assert('rendered h1 zh', q('.st-h1') && q('.st-h1').textContent === '小记设置', q('.st-h1') && q('.st-h1').textContent);
-    assert('settings version shown', q('.st-foot') && q('.st-foot').textContent === 'v0.1.0', q('.st-foot') && q('.st-foot').textContent);
+    assert('settings version shown', q('.st-foot') && q('.st-foot').textContent.indexOf('v0.1.0') >= 0, q('.st-foot') && q('.st-foot').textContent);
     assert('3 selects', qa('select.st-select').length === 3, 'n=' + qa('select.st-select').length);
     assert('default language auto', qa('select.st-select')[0].value === 'auto');
     assert('never-backed-up status is warn', q('.st-backup-status') && q('.st-backup-status').classList.contains('is-warn'), q('.st-backup-status') && q('.st-backup-status').textContent);
@@ -433,7 +433,7 @@ SETTINGS_EMPTY = r"""
     await wait(400);
     const status = q('.st-backup-status');
     assert('empty library status is neutral', status && !status.classList.contains('is-warn'), status && status.className);
-    assert('empty library status copy', status && status.textContent.indexOf('还没有小记') >= 0, status && status.textContent);
+    assert('empty library status copy', status && status.textContent.indexOf('暂无小记') >= 0, status && status.textContent);
     const btns = qa('button.st-btn');
     btns.find(b => /导出 JSON/.test(b.textContent)).click(); await wait(120);
     assert('no download when empty', window.__downloads.length === 0, JSON.stringify(window.__downloads));
@@ -684,7 +684,7 @@ SETTINGS_MODAL_TEST = r"""
     assert('export from modal marks backup', st3 && st3.lastBackupAt > 0, JSON.stringify(st3));
     const paste = q('.gm-set-paste');
     paste.value = '<!-- memo:{"createdMs":1766010000000,"pinned":false,"archived":false} -->\n原有小记 #测试\n\n<!-- memo:{"createdMs":1766011000000,"pinned":false,"archived":false} -->\n导入的新小记 #导入\n';
-    const importBtn = qa('.gm-settings-modal button').find(b => b.textContent.trim() === '导入文本');
+    const importBtn = qa('.gm-settings-modal button').find(b => b.textContent.trim() === '从文本导入');
     importBtn.click();
     await wait(400);
     const memos = () => Array.from(window.__store.entries()).filter(([k]) => k.indexOf('jot-memos:memo:') === 0).map(([, v]) => v);
