@@ -67,6 +67,35 @@ APP_CORE = r"""
     assert('empty state', !!q('.gm-empty-title'), q('.gm-empty-title') && q('.gm-empty-title').textContent);
 
     const cap = q('.gm-capture-input');
+    const setCap = async (v) => {
+      cap.value = v;
+      cap.dispatchEvent(new Event('input', { bubbles: true }));
+      await wait(40);
+    };
+    q('button[aria-label="无序列表"]').click();
+    await wait(60);
+    assert('ul button works on empty editor', cap.value === '- ', 'value=' + JSON.stringify(cap.value));
+    assert('ul caret after prefix', cap.selectionStart === 2 && cap.selectionEnd === 2, 'sel=' + cap.selectionStart + ',' + cap.selectionEnd);
+    await setCap('条目一');
+    const olBtn = q('button[aria-label="有序列表"]');
+    const ulBtn = q('button[aria-label="无序列表"]');
+    ulBtn.click();
+    await wait(60);
+    assert('ul adds prefix', cap.value === '- 条目一', 'value=' + JSON.stringify(cap.value));
+    ulBtn.click();
+    await wait(60);
+    assert('ul toggles off', cap.value === '条目一', 'value=' + JSON.stringify(cap.value));
+    olBtn.click();
+    await wait(60);
+    assert('ol adds prefix', cap.value === '1. 条目一', 'value=' + JSON.stringify(cap.value));
+    olBtn.click();
+    await wait(60);
+    assert('ol toggles off', cap.value === '条目一', 'value=' + JSON.stringify(cap.value));
+    await setCap('');
+    olBtn.click();
+    await wait(60);
+    assert('ol button works on empty editor', cap.value === '1. ', 'value=' + JSON.stringify(cap.value));
+    await setCap('');
     typeInto(cap, '第一条 #测试 **重点**');
     press(cap, 'Enter');
     await wait(250);

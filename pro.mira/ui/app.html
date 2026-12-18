@@ -3243,6 +3243,9 @@ window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\"
           attr: { type: "button", "aria-label": label, title: label },
         });
         setIcon(btn, icon);
+        btn.addEventListener("mousedown", (evt) => {
+          evt.preventDefault();
+        });
         btn.addEventListener("click", (evt) => {
           evt.preventDefault();
           evt.stopPropagation();
@@ -3326,6 +3329,12 @@ window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\"
         const nl = val.indexOf("\n", end);
         const lineEnd = nl === -1 ? val.length : nl;
         const block = val.slice(lineStart, lineEnd);
+        if (!block.trim()) {
+          const ins = kind === "ul" ? "- " : "1. ";
+          const caret = lineStart + ins.length;
+          commitRange(lineStart, lineEnd, ins, caret, caret);
+          return;
+        }
         const lines = block.split("\n");
         const nonEmpty = lines.filter((l) => l.trim());
         if (kind === "ul") {
