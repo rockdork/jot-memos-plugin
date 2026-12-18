@@ -55,11 +55,11 @@
 
 1. 在 GitHub 建公开仓库并推上去（仓库根目录即有 `plugin.json`）。
 2. 加仓库 topic：`mira-plugin`。
-3. 打与 `plugin.json` 版本一致的 tag 并推送：`git tag v0.1.0 && git push origin v0.1.0`。
+3. 打与 `plugin.json` 版本一致的 tag 并推送：`git tag v0.1.1 && git push origin v0.1.1`。
 4. 提交给市场读取：`~/.mirasim/bin/mirasim-publish plugin submit`。
 5. 用 `~/.mirasim/bin/mirasim-publish plugin status` 跟进结果（没有通知，人工审核，无自动通过）。
 
-只读取最新版本 tag；当前版本 `0.1.0`，后续每次更新递增末位（`0.1.1`、`0.1.2`……）并同步新 tag。
+只读取最新版本 tag；当前版本 `0.1.1`，后续每次更新递增末位（`0.1.1`、`0.1.2`……）并同步新 tag。
 
 ## 怎么用
 

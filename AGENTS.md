@@ -1,4 +1,4 @@
-# jot-memos-mira 协作说明
+# jot-memos 协作说明
 
 Mira 插件「小记」：Obsidian jot-memos 的 Mira 移植版。独立仓库，不修改、不依赖 Obsidian 插件目录。
 
