@@ -549,21 +549,22 @@ SEND_UNBOUND = r"""
 
 TAG_MANAGE_TEST = r"""
     await wait(350);
-    const manageBtn = q('.gm-tagbar button[aria-label="管理标签"]');
-    assert('tag manage button visible', !!manageBtn && getComputedStyle(manageBtn).display !== 'none');
-    manageBtn.click();
+    const tagArrow = q('.gm-tagbar button[aria-label="全部标签"]');
+    assert('tag dropdown arrow always visible', !!tagArrow && getComputedStyle(tagArrow).display !== 'none');
+    assert('no separate tag manage button', !q('.gm-tagbar button[aria-label="管理标签"]'));
+    tagArrow.click();
     await wait(80);
-    let manager = q('.gm-tag-manager');
-    assert('tag manager opens', manager && manager.classList.contains('is-open'));
-    let rows = qa('.gm-tag-manager .gm-tag-row');
-    assert('tag manager lists tags', rows.length === 2, rows.length);
+    let menu = q('.gm-tag-menu');
+    assert('tag menu opens', menu && menu.classList.contains('is-open'));
+    let rows = qa('.gm-tag-menu .gm-tag-row');
+    assert('tag menu lists tags', rows.length === 2, rows.length);
     let workRow = rows.find(r => r.querySelector('.gm-tag-row-name').textContent === '#工作');
-    assert('tag manager shows count', workRow && workRow.querySelector('.gm-tag-row-count').textContent === '2');
+    assert('tag menu shows count', workRow && workRow.querySelector('.gm-tag-row-count').textContent === '2');
     workRow.querySelector('button[aria-label="编辑标签"]').click();
     await wait(80);
     const editInput = q('.gm-tag-edit-input');
     assert('tag rename modal prefilled', !!editInput && editInput.value === '工作', editInput && editInput.value);
-    assert('tag manager closed before rename modal', !q('.gm-tag-manager.is-open'));
+    assert('tag menu closed before rename modal', !q('.gm-tag-menu.is-open'));
     editInput.value = '';
     q('.gm-tag-edit-save').click();
     await wait(40);
@@ -579,11 +580,11 @@ TAG_MANAGE_TEST = r"""
     assert('tag rename updates archived memo', memoC.body === '归档 #测试', memoC.body);
     assert('tag rename updates tag bar', qa('.gm-tag-chip').some(c => c.textContent.indexOf('#测试') >= 0) && !qa('.gm-tag-chip').some(c => c.textContent.indexOf('#工作') >= 0));
 
-    q('.gm-tagbar button[aria-label="管理标签"]').click();
+    q('.gm-tagbar button[aria-label="全部标签"]').click();
     await wait(80);
-    rows = qa('.gm-tag-manager .gm-tag-row');
+    rows = qa('.gm-tag-menu .gm-tag-row');
     const testRow = rows.find(r => r.querySelector('.gm-tag-row-name').textContent === '#测试');
-    assert('renamed tag appears in manager', !!testRow);
+    assert('renamed tag appears in dropdown', !!testRow);
     testRow.querySelector('button[aria-label="删除标签"]').click();
     await wait(80);
     const confirm = q('.gm-confirm-modal');
@@ -597,10 +598,10 @@ TAG_MANAGE_TEST = r"""
     assert('tag delete removes tag from archived memo', afterC.body === '归档', afterC.body);
     assert('tag delete keeps memos and removes chip', qa('.gm-card').length === 2 && !qa('.gm-tag-chip').some(c => c.textContent.indexOf('#测试') >= 0));
 
-    q('.gm-tagbar button[aria-label="管理标签"]').click();
+    q('.gm-tagbar button[aria-label="全部标签"]').click();
     await wait(80);
-    rows = qa('.gm-tag-manager .gm-tag-row');
-    assert('tag manager reflects deletion', rows.length === 1 && rows[0].querySelector('.gm-tag-row-name').textContent === '#项目', rows.map(r => r.textContent).join(','));
+    rows = qa('.gm-tag-menu .gm-tag-row');
+    assert('tag dropdown reflects deletion', rows.length === 1 && rows[0].querySelector('.gm-tag-row-name').textContent === '#项目', rows.map(r => r.textContent).join(','));
 """
 
 LIST_MARK_TEST = r"""

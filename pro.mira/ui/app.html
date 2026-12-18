@@ -498,10 +498,6 @@ button.gm-action-pill.is-active {
   color: var(--gm-fg);
 }
 
-.gm-view button.gm-tag-more.is-hidden {
-  display: none;
-}
-
 .gm-tag-more svg {
   width: 14px;
   height: 14px;
@@ -512,65 +508,18 @@ button.gm-action-pill.is-active {
   z-index: 10001;
   display: none;
   flex-direction: column;
-  gap: 1px;
-  padding: 4px;
+  gap: 2px;
+  padding: 6px;
   overflow-y: auto;
   background: var(--gm-bg);
-  border: 1px solid color-mix(in srgb, var(--gm-border) 75%, transparent);
-  border-radius: 10px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+  border: 1px solid color-mix(in srgb, var(--gm-border) 80%, transparent);
+  border-radius: 12px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05), 0 10px 28px rgba(0, 0, 0, 0.14);
 }
 
 .gm-tag-menu.is-open {
   display: flex;
-}
-
-.gm-tag-menu-item {
-  flex: 0 0 auto;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  height: 30px;
-  padding: 0 8px;
-  border: none !important;
-  box-shadow: none !important;
-  border-radius: 6px;
-  background: transparent !important;
-  color: var(--gm-fg);
-  font-size: 12px;
-  text-align: left;
-  cursor: pointer;
-}
-
-.gm-tag-menu-item:hover {
-  background: var(--gm-hover) !important;
-}
-
-.gm-tag-menu-item.is-active {
-  background: color-mix(in srgb, var(--gm-primary) 13%, transparent) !important;
-  color: var(--gm-primary);
-}
-
-.gm-tag-menu-label {
-  flex: 1 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.gm-tag-menu-count {
-  flex: 0 0 auto;
-  font-size: 10.5px;
-  color: var(--gm-faint);
-}
-
-.gm-tag-manager {
-  padding: 6px;
-  gap: 2px;
-  border-radius: 12px;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05), 0 10px 28px rgba(0, 0, 0, 0.14);
+  animation: gm-menu-in 0.12s ease-out;
 }
 
 .gm-tag-row {
@@ -2931,7 +2880,6 @@ window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\"
       this._sendingMemo = false;
       this._sessionBound = false;
       this._sessionUnavailable = false;
-      this.tagManageBtnEl = null;
     }
 
     async init() {
@@ -3263,14 +3211,6 @@ window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\"
         ) {
           this.closeTagMenu();
         }
-        if (
-          this.tagManagerEl &&
-          this.tagManagerEl.classList.contains("is-open") &&
-          !this.tagManagerEl.contains(evt.target) &&
-          !(this.tagManageBtnEl && this.tagManageBtnEl.contains(evt.target))
-        ) {
-          this.closeTagManager();
-        }
       };
       document.addEventListener("mousedown", this.outsideHandler);
 
@@ -3347,7 +3287,6 @@ window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\"
 
       this.tagBarEl = root.createDiv({ cls: "gm-tagbar" });
       this.tagMenuEl = document.body.createDiv({ cls: "gm-tag-menu" });
-      this.tagManagerEl = document.body.createDiv({ cls: "gm-tag-menu gm-tag-manager" });
       this.listEl = root.createDiv({ cls: "gm-list" });
       this.sendBarEl = root.createDiv({ cls: "gm-send-bar" });
       this.sendBarEl.style.display = "none";
@@ -3450,58 +3389,11 @@ window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\"
       if (this.tagMenuEl) this.tagMenuEl.classList.remove("is-open");
     }
 
-    closeTagManager() {
-      if (this.tagManagerEl) this.tagManagerEl.classList.remove("is-open");
-    }
-
     openTagMenu() {
       if (!this.tagMenuEl) return;
       this.closeMoreMenu();
-      this.closeTagManager();
+      this.closeCardMenu();
       const el = this.tagMenuEl;
-      el.empty();
-      const entries = Array.from((this._tagCounts || new Map()).entries()).sort(
-        (a, b) => b[1] - a[1] || a[0].localeCompare(b[0])
-      );
-      for (const [tag, count] of entries) {
-        const item = el.createEl("button", {
-          cls: "gm-tag-menu-item" + (this.activeTag === tag ? " is-active" : ""),
-          attr: { type: "button" },
-        });
-        item.createSpan({ cls: "gm-tag-menu-label", text: "#" + tag });
-        item.createSpan({ cls: "gm-tag-menu-count", text: String(count) });
-        item.addEventListener("click", (evt) => {
-          evt.preventDefault();
-          evt.stopPropagation();
-          this.activeTag = tag;
-          this.closeTagMenu();
-          this._revealActiveTag = true;
-          this.render();
-        });
-      }
-      el.classList.add("is-open");
-      const btn = this.tagMoreBtnEl;
-      if (btn) {
-        const rect = btn.getBoundingClientRect();
-        const width = 220;
-        el.style.width = width + "px";
-        el.style.left = Math.max(8, Math.min(rect.right - width, window.innerWidth - width - 8)) + "px";
-        const maxH = Math.min(260, window.innerHeight - 16);
-        el.style.maxHeight = maxH + "px";
-        el.style.top = Math.min(rect.bottom + 4, window.innerHeight - maxH - 8) + "px";
-      }
-    }
-
-    toggleTagMenu() {
-      if (this.tagMenuEl && this.tagMenuEl.classList.contains("is-open")) this.closeTagMenu();
-      else this.openTagMenu();
-    }
-
-    openTagManager() {
-      if (!this.tagManagerEl) return;
-      this.closeMoreMenu();
-      this.closeTagMenu();
-      const el = this.tagManagerEl;
       el.empty();
       const entries = Array.from((this._tagCounts || new Map()).entries()).sort(
         (a, b) => b[1] - a[1] || a[0].localeCompare(b[0])
@@ -3518,7 +3410,7 @@ window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\"
           evt.preventDefault();
           evt.stopPropagation();
           this.activeTag = tag;
-          this.closeTagManager();
+          this.closeTagMenu();
           this._revealActiveTag = true;
           this.render();
         });
@@ -3530,7 +3422,7 @@ window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\"
         editBtn.addEventListener("click", (evt) => {
           evt.preventDefault();
           evt.stopPropagation();
-          this.closeTagManager();
+          this.closeTagMenu();
           this.openTagRename(tag);
         });
         const delBtn = row.createEl("button", {
@@ -3541,12 +3433,12 @@ window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\"
         delBtn.addEventListener("click", (evt) => {
           evt.preventDefault();
           evt.stopPropagation();
-          this.closeTagManager();
+          this.closeTagMenu();
           this.confirmDeleteTag(tag);
         });
       }
       el.classList.add("is-open");
-      const btn = this.tagManageBtnEl;
+      const btn = this.tagMoreBtnEl;
       if (btn) {
         const rect = btn.getBoundingClientRect();
         const width = 224;
@@ -3561,9 +3453,9 @@ window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\"
       }
     }
 
-    toggleTagManager() {
-      if (this.tagManagerEl && this.tagManagerEl.classList.contains("is-open")) this.closeTagManager();
-      else this.openTagManager();
+    toggleTagMenu() {
+      if (this.tagMenuEl && this.tagMenuEl.classList.contains("is-open")) this.closeTagMenu();
+      else this.openTagMenu();
     }
 
     openTagRename(oldTag) {
@@ -4466,7 +4358,6 @@ window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\"
 
     render() {
       this.closeCardMenu();
-      this.closeTagManager();
       this._sessionBound = this.isSessionBound();
       if (this.sendMode && (!this._sessionBound || this.showArchived)) {
         this.sendMode = false;
@@ -4527,7 +4418,6 @@ window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\"
       this.tagBarEl.empty();
       this._tagCounts = tagCounts;
       this.tagMoreBtnEl = null;
-      this.tagManageBtnEl = null;
       if (tagCounts.size > 0) {
         this.tagBarEl.style.display = "";
         this.tagBarEl.classList.remove("has-overflow");
@@ -4539,7 +4429,7 @@ window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\"
           this.makeTagChip(scroll, "#" + tag, tag, this.activeTag === tag, count);
         }
         const moreBtn = this.tagBarEl.createEl("button", {
-          cls: "gm-tag-more is-hidden",
+          cls: "gm-tag-more",
           attr: { type: "button", "aria-label": t("全部标签", "All tags"), "data-tip": t("全部标签", "All tags") },
         });
         setIcon(moreBtn, "chevron-down");
@@ -4549,23 +4439,11 @@ window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\"
           this.toggleTagMenu();
         });
         this.tagMoreBtnEl = moreBtn;
-        const manageBtn = this.tagBarEl.createEl("button", {
-          cls: "gm-tag-more gm-tag-manage",
-          attr: { type: "button", "aria-label": t("管理标签", "Manage tags"), "data-tip": t("管理标签", "Manage tags") },
-        });
-        setIcon(manageBtn, "pencil");
-        manageBtn.addEventListener("click", (evt) => {
-          evt.preventDefault();
-          evt.stopPropagation();
-          this.toggleTagManager();
-        });
-        this.tagManageBtnEl = manageBtn;
         scroll.scrollLeft = prevTagScrollLeft;
         const updateOverflowUI = () => {
           if (!this.tagScrollEl) return;
           const overflowing = this.tagScrollEl.scrollWidth > this.tagScrollEl.clientWidth + 1;
           this.tagBarEl.classList.toggle("has-overflow", overflowing);
-          moreBtn.classList.toggle("is-hidden", !overflowing);
         };
         scroll.addEventListener(
           "wheel",
@@ -4599,7 +4477,6 @@ window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\"
         this.tagBarEl.style.display = "none";
         this.tagBarEl.classList.remove("has-overflow");
         this.closeTagMenu();
-        this.closeTagManager();
       }
 
       // 列表
