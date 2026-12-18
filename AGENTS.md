@@ -1,43 +1,51 @@
-# jot-memos 协作说明
+> 🔴 **本仓只是工作区的一部分——公共内容在上一层 `~/Projects/`，不在这里。**
+>
+> **每次对话开始，先读 `~/Projects/AGENTS.md`（工作区红线）。** 其余按场景往上找：
+>
+> | 我正在做 | 去上层 `~/Projects/` 找 |
+> |---|---|
+> | commit / push / 发版 / 双推 | `infra/remotes.md` + `scripts/publish.sh` |
+> | 部署 / nginx / systemd / 换服务器 | `infra/server.md`（另见 `AGENTS.md` 部署红线） |
+> | 建仓 / token / SSH key / 远端地址 | `infra/remotes.md` |
+> | 新建项目 / 接入新仓 / 换机器 | `AGENTS.md` §九 |
+> | 拿不准某个做法是否被禁止 | `AGENTS.md` |
+> | 跨产品规划 / 动到别处 | `docs/` |
+> | 做插件 / 插件命名·版本·发版 | `docs/plugin-standard.md` |
 
-Mira 插件「小记」：Obsidian jot-memos 的 Mira 移植版。独立仓库，不修改、不依赖 Obsidian 插件目录。
+# AGENTS.md · jot-memos-mira（Jot Memos for Mira）
+
+> Mira 插件「小记」：Obsidian `jot-memos` 的 Mira 移植版。产品规格见 [docs/PRD.md](docs/PRD.md)，使用说明见 [README.md](README.md)。
+> 通用插件规则见 `~/Projects/docs/plugin-standard.md`，本文件只写本仓专属约束。
 
 ## 布局
 
 ```text
-plugin.json                 插件清单：name=jot-memos，pro.mira 扩展（apps / slots / settings）
+plugin.json                 插件清单：name=jot-memos，pro.mira 扩展（apps / slots / settings），版本真源
 pro.mira/icon.png           插件卡片与市场图标（方形 PNG，≤128 KB）
-pro.mira/ui/app.html        小记面板（自包含 HTML，内联脚本；scope: session，会话内可发给智能体）
+pro.mira/ui/app.html        小记面板（自包含 HTML，内联脚本；scope: session）
 pro.mira/ui/capture.html    收件箱顶栏弹层（slot: inbox.header）
 pro.mira/ui/settings.html   设置与备份页
-docs/PRD.md                 需求、数据模型、非目标
+docs/PRD.md                 需求、数据模型、非目标、变更日志
 tests/test-pages.py         无头 Chrome 回归（桩 space.storage / space.session）
 ```
 
-## 硬约束
+## 约束
 
-- 页面运行在沙箱 iframe：禁止 localStorage / sessionStorage / alert / confirm / prompt / 外部 CDN / 网络请求。
-- 数据只走 `space.storage`（KV，值 ≤ 256 KB）。key 前缀固定 `jot-memos:`，memo 一 key 一条。
-- 权限最小化：只声明 `session:prompt`（会话内小记面板发消息），不声明 `session:read`、`artifact:*`、`net`、`host:run`。
-- 只有一个 app 入口 `memos`（`scope: session`）：绑定会话时标题栏显示「发给智能体」选择模式，每张卡片操作区也显示「发送智能体」单条发送按钮；未绑定会话时按普通面板工作且隐藏发送入口。只发给当前绑定会话，不提供选 bot / 智能体列表；发送内容必须来自固定 prompt 模板，`selection` 上限 4000 字符。
-- 文案中英双语，走各页顶部 `t(zh, en)`；语言偏好存 `jot-memos:settings.language`。
-- 插件 `name` 与仓库名不含 `mira` 品牌词限制：清单 `name` 固定 `jot-memos`，不要改。
-- 版本号从 `0.1.0` 起；后续每次发布递增末位：`0.1.1`、`0.1.2`……，并同步 `plugin.json`、`package.json` 与页面内 `VERSION`。
+- **沙箱页面**：禁止 `localStorage` / `sessionStorage` / `alert` / `confirm` / `prompt` / 外部 CDN / 网络请求。
+- **数据只走 `space.storage`**（KV，值 ≤ 256 KB），key 前缀固定 `jot-memos:`，memo 一 key 一条。
+- **权限最小化**：只声明 `session:prompt`；🚫 不声明 `session:read` / `artifact:*` / `net` / `host:run`。
+- **单一入口**：只有一个 app `memos`（`scope: session`）；绑定会话时才显示「发给智能体」多选与单条发送；发送内容必须来自固定 prompt 模板，`selection` 上限 4000 字符。
+- **清单 `name` 固定 `jot-memos`**，与 Obsidian 版同 id，但仓库独立、不共享文件与安装目录。
+- **三个 html 是源码真源**：直接编辑，不引入构建步骤或外链资源。
+- **版本**：真源 `plugin.json` 的 `version`；发版时同步 `package.json` 与 `app.html` / `settings.html` 内的 `VERSION` 常量。
 
 ## 常用命令
 
 ```sh
 P=~/.mirasim/bin/mirasim-publish
-$P plugin check .
-$P plugin dev .
-$P plugin dev --off
-$P plugin pack .
-python3 tests/test-pages.py
+$P plugin check .      # 校验清单并打包页面
+$P plugin dev .        # 热挂载到本机 Mira
+$P plugin dev --off    # 卸载
+$P plugin pack .       # 产出 dist-plugin
+python3 tests/test-pages.py   # 无头 Chrome 回归（需本机 Chrome）
 ```
-
-## 修改注意
-
-- 三个 html 是源码真源，直接编辑；不要引入构建步骤或外链资源。
-- 卡片渲染涉及用户输入：只用 textContent / createTextNode，禁止把用户内容拼进 innerHTML；`setIcon` 仅用于内置 SVG 常量。
-- 跨页同步靠 `focus` / `visibilitychange` 与可选的 `space.storage.watch`，不要写轮询定时器。
-- 改完跑 `plugin check` 与 `tests/test-pages.py`；真机行为需在 Mira 里用 `plugin dev` 目视确认（复制图片、下载可能受沙箱策略限制）。

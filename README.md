@@ -59,7 +59,7 @@
 4. 提交给市场读取：`~/.mirasim/bin/mirasim-publish plugin submit`。
 5. 用 `~/.mirasim/bin/mirasim-publish plugin status` 跟进结果（没有通知，人工审核，无自动通过）。
 
-只读取最新版本 tag；当前版本 `0.1.1`，后续每次更新递增末位（`0.1.1`、`0.1.2`……）并同步新 tag。
+只读取最新版本 tag；版本号遵循 semver（修复升 patch、新功能升 minor、不兼容升 major），真源是 `plugin.json` 的 `version`，发版时同步 `package.json` 与页面内 `VERSION`。日常开发不改版本、不打 tag。
 
 ## 怎么用
 
