@@ -1441,14 +1441,37 @@ input.gm-folder-input {
 .gm-card-text .gm-md-list-item {
   display: flex;
   align-items: flex-start;
-  gap: 4px;
+  gap: 6px;
 }
 
 .gm-card-text .gm-md-marker {
   flex: 0 0 auto;
-  min-width: 13px;
   color: var(--gm-muted);
   user-select: none;
+  line-height: 1.62;
+}
+
+.gm-card-text .gm-md-ul-item .gm-md-marker {
+  width: 10px;
+  height: 1.62em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.gm-card-text .gm-md-ul-item .gm-md-marker::before {
+  content: "";
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.72;
+}
+
+.gm-card-text .gm-md-ol-item .gm-md-marker {
+  min-width: 18px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 
 .gm-card-text .gm-md-li-content {
@@ -4809,6 +4832,8 @@ window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\"
         if (task) {
           const checked = task[2].toLowerCase() === "x";
           const row = el.createDiv({ cls: "gm-md-line gm-md-task-item" + (checked ? " is-checked" : "") });
+          const taskIndent = Math.min(5, Math.floor((task[1] || "").replace(/\t/g, "  ").length / 2));
+          if (taskIndent) row.style.paddingLeft = taskIndent * 16 + "px";
           const box = row.createEl("button", {
             cls: "gm-md-task-box" + (checked ? " is-checked" : ""),
             attr: {
@@ -4841,8 +4866,12 @@ window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\"
         const ul = line.match(/^(\s*)[-*+]\s+(.*)$/);
         const ol = line.match(/^(\s*)(\d+)\.\s+(.*)$/);
         if (ul || ol) {
-          const row = el.createDiv({ cls: "gm-md-line gm-md-list-item" });
-          const marker = row.createSpan({ cls: "gm-md-marker", text: ul ? "•" : ol[2] + "." });
+          const kind = ul ? "gm-md-ul-item" : "gm-md-ol-item";
+          const indentText = (ul ? ul[1] : ol[1]) || "";
+          const level = Math.min(5, Math.floor(indentText.replace(/\t/g, "  ").length / 2));
+          const row = el.createDiv({ cls: "gm-md-line gm-md-list-item " + kind });
+          if (level) row.style.paddingLeft = level * 16 + "px";
+          const marker = row.createSpan({ cls: "gm-md-marker", text: ul ? "" : ol[2] + "." });
           const content = row.createDiv({ cls: "gm-md-li-content" });
           this.renderInlineMd(content, ul ? ul[2] : ol[3]);
           if (marker) marker.setAttr("aria-hidden", "true");
