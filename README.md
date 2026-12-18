@@ -2,8 +2,6 @@
 
 把 Obsidian 插件 [jot-memos](https://github.com/rockdork/jot-memos) 的速记体验搬到 Mira 的插件：收件箱顶栏点一下就能记，完整面板里管标签、搜索、置顶、归档、编辑和分享图。数据只存在本机 Mira 的插件存储里；除了主动使用「发给智能体」时申请 `session:prompt`，不依赖任何其他权限。
 
-> 这是独立的 Mira 插件仓库，和 Obsidian 版 jot-memos 互不影响，不共享文件与安装目录。
-
 ## 预览
 
 ![小记面板](docs/screenshots/app.png)
@@ -33,22 +31,22 @@
 ### 本地试用（开发挂载）
 
 ```sh
-/Users/shizhu/.mirasim/bin/mirasim-publish plugin dev /Users/shizhu/Projects/jot-memos-mira
+mirasim-publish plugin dev <本仓库目录>
 # 卸载
-/Users/shizhu/.mirasim/bin/mirasim-publish plugin dev --off
+mirasim-publish plugin dev --off
 ```
 
 ### 打包后安装到本机
 
 ```sh
-/Users/shizhu/.mirasim/bin/mirasim-publish plugin pack .
+mirasim-publish plugin pack .
 # 然后在 Mira：Settings › Plugins › Mira plugins › Add your own › 从本地文件夹选择 dist-plugin
 ```
 
 或用 CLI（会给整台电脑安装，用前确认）：
 
 ```sh
-/Users/shizhu/.mirasim/bin/mirasim ui-cli call installPlugin --args '{"source":"/Users/shizhu/Projects/jot-memos-mira/dist-plugin"}'
+mirasim ui-cli call installPlugin --args '{"source":"<本仓库目录>/dist-plugin"}'
 ```
 
 ### 上架 Mira 市场
@@ -81,18 +79,6 @@
 | `jot-memos:draft:capture` | 收件箱顶栏弹层的草稿 |
 
 `#标签` 不单独存，读取时从 `body` 解析。
-
-## 与 Obsidian 版的差异
-
-| 能力 | Obsidian jot-memos | Mira 版 |
-|---|---|---|
-| 存储 | Vault 里每条一个 `.md` 文件 | `space.storage` KV，可在设置页导出 JSON / Markdown 备份 |
-| 入口 | 侧栏 ItemView + 全局速记弹窗 + 热键 | 收件箱顶栏 slot 弹层 + 独立面板页（可钉右侧栏） |
-| `[[双链]]` | 支持 | 不支持（Mira 无 Vault 概念） |
-| 在主编辑区打开 | 支持 | 不支持 |
-| 任务复选框 / 标签 / 搜索 / 置顶 / 归档 / 分享图 | 支持 | 支持 |
-| 发给智能体 | 无 | 同一个面板在会话内多一个发送模式，勾选小记发到当前会话（`session:prompt`） |
-| 权限 | — | 仅 `session:prompt`（仅在使用发给智能体时需要授权） |
 
 ## 开发
 
