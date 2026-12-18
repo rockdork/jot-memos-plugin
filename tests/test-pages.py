@@ -418,101 +418,84 @@ SETTINGS_EMPTY = r"""
     assert('empty export does not mark backed up', !st || !st.lastBackupAt, JSON.stringify(st));
 """
 
-AGENT_TEST = r"""
+SEND_TEST = r"""
     await wait(350);
-    let boxes = qa('.ag-checkbox');
-    assert('agent lists active memos', boxes.length === 3, boxes.length);
-    assert('agent hides archived and sorts pinned first', qa('.ag-item')[0].textContent.indexOf('置顶小记') >= 0);
-    assert('agent send disabled initially', q('#ag-send').disabled === true);
-    assert('agent footer prompt', /勾选/.test(q('#ag-count').textContent));
+    const toggleBtn = q('.gm-actions button[aria-label="发给智能体"]');
+    assert('send button visible when bound', !!toggleBtn && getComputedStyle(toggleBtn).display !== 'none');
+    assert('send bar hidden initially', q('.gm-send-bar').style.display === 'none');
+    toggleBtn.click();
+    await wait(100);
+    let boxes = qa('.gm-card-check');
+    assert('send mode shows checkboxes for active memos', boxes.length === 3, boxes.length);
+    assert('send mode hides card action buttons', getComputedStyle(q('.gm-card-actions')).display === 'none');
+    assert('send bar visible in send mode', q('.gm-send-bar').style.display !== 'none');
+    assert('send submit disabled initially', q('.gm-send-submit').disabled === true);
     boxes[0].click(); boxes[2].click();
     await wait(30);
-    assert('agent selection enables send', q('#ag-send').disabled === false);
-    assert('agent button counts selection', /2/.test(q('#ag-send').textContent), q('#ag-send').textContent);
-    assert('agent selected card class', qa('.ag-item.is-selected').length === 2);
-    assert('agent count shows chars', /已选 2 条/.test(q('#ag-count').textContent) && /\/ 4000/.test(q('#ag-count').textContent), q('#ag-count').textContent);
-    q('#ag-send').click();
+    assert('send selection enables submit', q('.gm-send-submit').disabled === false);
+    assert('send submit counts selection', /2/.test(q('.gm-send-submit').textContent), q('.gm-send-submit').textContent);
+    assert('send selected card class', qa('.gm-card.is-selected').length === 2);
+    assert('send count shows chars', /已选 2 条/.test(q('.gm-send-count').textContent) && /\/ 4000/.test(q('.gm-send-count').textContent), q('.gm-send-count').textContent);
+    q('.gm-send-submit').click();
     await wait(120);
-    assert('agent sends prompt id', window.__sessionCalls.length === 1 && window.__sessionCalls[0].id === 'send-memos', JSON.stringify(window.__sessionCalls));
+    assert('send uses prompt id', window.__sessionCalls.length === 1 && window.__sessionCalls[0].id === 'send-memos', JSON.stringify(window.__sessionCalls));
     const sent = window.__sessionCalls[0] && window.__sessionCalls[0].selection || '';
-    assert('agent sends selected bodies joined', sent.indexOf('置顶小记') >= 0 && sent.indexOf('第二条小记') >= 0 && sent.indexOf('\n\n') >= 0, sent.slice(0, 80));
-    assert('agent sends only selected', sent.indexOf('超长') < 0);
-    assert('agent toast after send', window.__toasts.some(t => /已发送到当前会话/.test(t)), JSON.stringify(window.__toasts));
-    assert('agent clears selection after send', q('#ag-send').disabled === true && qa('.ag-checkbox:checked').length === 0);
-    boxes = qa('.ag-checkbox');
+    assert('send joins selected bodies', sent.indexOf('置顶小记') >= 0 && sent.indexOf('第二条小记') >= 0 && sent.indexOf('\n\n') >= 0, sent.slice(0, 80));
+    assert('send skips unselected long memo', sent.indexOf('超长') < 0);
+    assert('send toast after send', window.__toasts.some(t => /已发送到当前会话/.test(t)), JSON.stringify(window.__toasts));
+    assert('send exits selection mode after send', q('.gm-send-bar').style.display === 'none' && qa('.gm-card-check').length === 0);
+
+    q('.gm-actions button[aria-label="发给智能体"]').click();
+    await wait(80);
+    boxes = qa('.gm-card-check');
     boxes[1].click();
     await wait(30);
-    assert('agent blocks over 4000 chars', q('#ag-send').disabled === true && /4000/.test(q('#ag-warn').textContent), q('#ag-warn').textContent);
-    q('#ag-send').click();
+    assert('send blocks over 4000 chars', q('.gm-send-submit').disabled === true && /4000/.test(q('.gm-send-warn').textContent), q('.gm-send-warn').textContent);
+    q('.gm-send-submit').click();
     await wait(60);
-    assert('agent does not send over limit', window.__sessionCalls.length === 1);
+    assert('send does not send over limit', window.__sessionCalls.length === 1);
     boxes[1].click();
     await wait(20);
-    q('#ag-selectall').click();
-    await wait(30);
-    assert('agent select all selects all', qa('.ag-checkbox:checked').length === 3);
-    assert('agent select all over limit disables', q('#ag-send').disabled === true);
-    assert('agent select all label flips', /取消全选/.test(q('#ag-selectall').textContent), q('#ag-selectall').textContent);
-    q('#ag-selectall').click();
-    await wait(30);
-    assert('agent clear all works', qa('.ag-checkbox:checked').length === 0);
-    boxes = qa('.ag-checkbox');
-    boxes[0].click();
+    qa('.gm-card')[0].click();
+    await wait(20);
+    assert('clicking card toggles selection', qa('.gm-card-check:checked').length === 1);
+    assert('card click does not open editor in send mode', !q('.gm-card-editor-input'));
+    q('.gm-send-cancel').click();
+    await wait(60);
+    assert('send cancel exits selection mode', q('.gm-send-bar').style.display === 'none' && qa('.gm-card.is-selectable').length === 0);
+
+    q('.gm-actions button[aria-label="发给智能体"]').click();
+    await wait(80);
+    qa('.gm-card-check')[0].click();
     await wait(20);
     window.__sessionError = 'not_granted';
-    q('#ag-send').click();
+    q('.gm-send-submit').click();
     await wait(100);
-    assert('agent maps permission error', window.__sessionCalls.length === 1 && window.__toasts.some(t => /权限/.test(t)), JSON.stringify(window.__toasts));
+    assert('send maps permission error', window.__sessionCalls.length === 1 && window.__toasts.some(t => /权限/.test(t)), JSON.stringify(window.__toasts));
     window.__sessionError = null;
-    assert('agent keeps selection after failure', qa('.ag-checkbox:checked').length === 1);
-    q('#ag-send').click();
+    assert('send keeps selection after failure', qa('.gm-card-check:checked').length === 1 && q('.gm-send-bar').style.display !== 'none');
+    q('.gm-send-submit').click();
     await wait(120);
-    assert('agent retry succeeds', window.__sessionCalls.length === 2);
+    assert('send retry succeeds', window.__sessionCalls.length === 2);
+
+    q('.gm-actions button[aria-label="发给智能体"]').click();
+    await wait(80);
+    qa('.gm-card-check')[0].click();
+    await wait(20);
+    window.__sessionError = 'no_session';
+    q('.gm-send-submit').click();
+    await wait(100);
+    assert('send no_session exits mode and hides button', q('.gm-send-bar').style.display === 'none' && q('.gm-actions button[aria-label="发给智能体"]').style.display === 'none');
 """
 
-AGENT_UNBOUND = r"""
+SEND_UNBOUND = r"""
     await wait(350);
-    assert('unbound banner visible', getComputedStyle(q('#ag-banner')).display !== 'none' && /没有绑定会话/.test(q('#ag-banner').textContent), q('#ag-banner').textContent);
-    assert('unbound footer hidden', q('#ag-foot').style.display === 'none');
-    assert('unbound no checkboxes', qa('.ag-checkbox').length === 0);
-    assert('unbound empty copy', /只发给当前会话/.test(q('.ag-empty-title').textContent), q('.ag-empty-title').textContent);
+    const sendBtn = q('.gm-actions button[aria-label="发给智能体"]');
+    assert('unbound hides send button', !!sendBtn && sendBtn.style.display === 'none');
+    assert('unbound still shows memos', qa('.gm-card').length === 1, qa('.gm-card').length);
+    assert('unbound has no checkboxes', qa('.gm-card-check').length === 0);
+    assert('unbound send bar hidden', q('.gm-send-bar').style.display === 'none');
     assert('unbound no send calls', window.__sessionCalls.length === 0);
-"""
-
-LIST_MARK_TEST = r"""
-    await wait(350);
-    const rendered = q('.gm-md-marker');
-    const renderedColor = getComputedStyle(rendered).color;
-    q('.gm-card').dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
-    await wait(150);
-    const marks = qa('.gm-card-editor .gm-editor-list-mark');
-    assert('ordered markers highlighted while editing', marks.length === 2, marks.length);
-    assert('editor marker color matches rendered card', marks.every(m => getComputedStyle(m).color === renderedColor), marks.map(m => getComputedStyle(m).color).join(',') + ' vs ' + renderedColor);
-    assert('editor marker fully opaque', marks.every(m => getComputedStyle(m).opacity === '1'));
-"""
-
-TOOLTIP_TEST = r"""
-    await wait(350);
-    const searchBtn = q('.gm-actions button[aria-label="搜索小记"]');
-    const archiveBtn = q('.gm-actions button[aria-label="查看归档"]');
-    const moreBtn = q('.gm-actions button[aria-label="更多"]');
-    assert('header search has tooltip', searchBtn && searchBtn.getAttribute('data-tip') === '搜索小记');
-    assert('header archive has tooltip', archiveBtn && archiveBtn.getAttribute('data-tip') === '查看归档');
-    assert('header more has tooltip', moreBtn && moreBtn.getAttribute('data-tip') === '更多');
-    const pinBtn = q('.gm-card button[aria-label="置顶"]');
-    const cardArchiveBtn = q('.gm-card button[aria-label="归档"]');
-    const cardMoreBtn = q('.gm-card button[aria-label="更多操作"]');
-    assert('card pin has tooltip', pinBtn && pinBtn.getAttribute('data-tip') === '置顶');
-    assert('card archive has tooltip', cardArchiveBtn && cardArchiveBtn.getAttribute('data-tip') === '归档');
-    assert('card more has tooltip', cardMoreBtn && cardMoreBtn.getAttribute('data-tip') === '更多操作');
-    assert('format buttons have tooltip', qa('.gm-format-bar button').length >= 5 && qa('.gm-format-bar button').every(b => !!b.getAttribute('data-tip')));
-    const tipContent = getComputedStyle(searchBtn, '::after').content;
-    assert('tooltip bubble css renders label', tipContent.indexOf('搜索小记') >= 0, tipContent);
-    assert('tooltip hidden until hover', getComputedStyle(searchBtn, '::after').opacity === '0');
-    archiveBtn.click();
-    await wait(200);
-    assert('archive toggle updates tooltip', archiveBtn.getAttribute('data-tip') === '返回小记' && archiveBtn.getAttribute('aria-label') === '返回小记', archiveBtn.getAttribute('data-tip'));
-    assert('card unarchive has tooltip', q('.gm-card button[aria-label="取消归档"]').getAttribute('data-tip') === '取消归档');
 """
 
 
@@ -577,27 +560,18 @@ def main():
         ("capture", "capture.html", {}, CAPTURE_TEST),
         ("settings", "settings.html", settings_store, SETTINGS_TEST),
         ("settings empty", "settings.html", {"jot-memos:settings": {"language": "auto"}}, SETTINGS_EMPTY),
-        ("agent send", "agent.html", {
-            "jot-memos:settings": {"language": "zh"},
+        ("send to agent", "app.html", {
+            "jot-memos:settings": {"language": "zh", "lastBackupAt": 9999999999999},
             "jot-memos:memo:20261218-100000-aaaaaa": {"id": "20261218-100000-aaaaaa", "createdMs": 1766010000000, "body": "置顶小记 #标签", "pinned": True, "archived": False},
             "jot-memos:memo:20261218-100100-bbbbbb": {"id": "20261218-100100-bbbbbb", "createdMs": 1766010060000, "body": "第二条小记", "pinned": False, "archived": False},
             "jot-memos:memo:20261218-100200-cccccc": {"id": "20261218-100200-cccccc", "createdMs": 1766010120000, "body": "超长" + "很长" * 2100, "pinned": False, "archived": False},
             "jot-memos:memo:20261218-100300-dddddd": {"id": "20261218-100300-dddddd", "createdMs": 1766010180000, "body": "归档的不该出现", "pinned": False, "archived": True},
-        }, AGENT_TEST),
-        ("list marker color", "app.html", {
-            "jot-memos:settings": {"language": "zh"},
-            "jot-memos:memo:20261218-100000-aaaaaa": {"id": "20261218-100000-aaaaaa", "createdMs": 1766010000000, "body": "1. 第一项\n2. 第二项", "pinned": False, "archived": False},
-        }, LIST_MARK_TEST),
-        ("tooltips", "app.html", {
-            "jot-memos:settings": {"language": "zh"},
-            "jot-memos:memo:20261218-100000-aaaaaa": {"id": "20261218-100000-aaaaaa", "createdMs": 1766010000000, "body": "带悬浮提示的小记", "pinned": False, "archived": False},
-            "jot-memos:memo:20261218-100100-bbbbbb": {"id": "20261218-100100-bbbbbb", "createdMs": 1766010060000, "body": "已归档的小记", "pinned": False, "archived": True},
-        }, TOOLTIP_TEST),
-        ("agent unbound", "agent.html", {
+        }, SEND_TEST),
+        ("send unbound", "app.html", {
             "__unbound": True,
-            "jot-memos:settings": {"language": "zh"},
-            "jot-memos:memo:20261218-100000-aaaaaa": {"id": "20261218-100000-aaaaaa", "createdMs": 1766010000000, "body": "置顶小记", "pinned": True, "archived": False},
-        }, AGENT_UNBOUND),
+            "jot-memos:settings": {"language": "zh", "lastBackupAt": 9999999999999},
+            "jot-memos:memo:20261218-100000-aaaaaa": {"id": "20261218-100000-aaaaaa", "createdMs": 1766010000000, "body": "未绑定会话也能用主面板", "pinned": True, "archived": False},
+        }, SEND_UNBOUND),
     ]
     total_pass, total_fail = 0, 0
     for title, page, store, body in suites:

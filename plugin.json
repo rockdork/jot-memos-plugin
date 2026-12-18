@@ -20,18 +20,8 @@
             "surfaces": [
               "desktop",
               "web"
-            ]
-          },
-          {
-            "id": "agent-send",
-            "title": "Jot Memos → Agent",
-            "titleZh": "小记 → 智能体",
-            "ui": "pro.mira/ui/agent.html",
-            "scope": "session",
-            "surfaces": [
-              "desktop",
-              "web"
             ],
+            "scope": "session",
             "prompts": [
               {
                 "id": "send-memos",

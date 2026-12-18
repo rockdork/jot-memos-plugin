@@ -1894,13 +1894,103 @@ input.gm-folder-input {
 .gm-format-bar [data-tip]:focus-visible::after {
   transform: translate(-50%, 0);
 }
+/* 会话内发给智能体：选择模式 */
+.gm-card.is-selectable {
+  position: relative;
+  padding-left: 40px;
+  cursor: pointer;
+  transition: border-color 0.12s ease, box-shadow 0.12s ease;
+}
+.gm-card.is-selectable:hover {
+  border-color: color-mix(in srgb, var(--gm-primary) 35%, var(--gm-border));
+}
+.gm-card.is-selectable.is-selected {
+  border-color: color-mix(in srgb, var(--gm-primary) 55%, var(--gm-border));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--gm-primary) 18%, transparent);
+}
+.gm-card-check {
+  position: absolute;
+  left: 14px;
+  top: 14px;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--gm-primary);
+  cursor: pointer;
+}
+.gm-card.is-selectable .gm-card-actions {
+  display: none;
+}
+.gm-send-bar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-top: 1px solid color-mix(in srgb, var(--gm-border) 70%, transparent);
+  background: var(--gm-bg);
+}
+.gm-send-info {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 11px;
+  color: var(--gm-muted);
+}
+.gm-send-count {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.gm-send-warn {
+  color: light-dark(#c0392b, #ff8a7a);
+  font-size: 11px;
+}
+.gm-send-warn:empty {
+  display: none;
+}
+.gm-send-cancel {
+  flex: 0 0 auto;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 8px;
+  color: var(--gm-muted);
+  font-size: 12px;
+  cursor: pointer;
+}
+.gm-send-cancel:hover {
+  background: var(--gm-hover);
+  color: var(--gm-fg);
+}
+.gm-send-submit {
+  flex: 0 0 auto;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 8px;
+  background: var(--gm-primary);
+  color: var(--gm-on-primary);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.12s ease, opacity 0.12s ease;
+}
+.gm-send-submit:hover:not(:disabled) {
+  background: var(--gm-primary-hover);
+}
+.gm-send-submit:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
 
 </style>
 </head>
 <body>
 <div id="app" class="gm-view"></div>
 <script>
-window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><path d=\"M21 9a2.4 2.4 0 0 0-.706-1.706l-3.588-3.588A2.4 2.4 0 0 0 15 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2z\" /><path d=\"M15 3v5a1 1 0 0 0 1 1h5\" /></svg>", "search": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><path d=\"m21 21-4.34-4.34\" /><circle cx=\"11\" cy=\"11\" r=\"8\" /></svg>", "archive": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><rect width=\"20\" height=\"5\" x=\"2\" y=\"3\" rx=\"1\" /><path d=\"M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8\" /><path d=\"M10 12h4\" /></svg>", "arrow-left": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><path d=\"m12 19-7-7 7-7\" /><path d=\"M19 12H5\" /></svg>", "more-horizontal": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><circle cx=\"12\" cy=\"12\" r=\"1\" /><circle cx=\"19\" cy=\"12\" r=\"1\" /><circle cx=\"5\" cy=\"12\" r=\"1\" /></svg>", "check": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><path d=\"M20 6 9 17l-5-5\" /></svg>", "chevrons-down": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><path d=\"m7 6 5 5 5-5\" /><path d=\"m7 13 5 5 5-5\" /></svg>", "chevrons-up": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><path d=\"m17 11-5-5-5 5\" /><path d=\"m17 18-5-5-5 5\" /></svg>", "keyboard": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><path d=\"M10 8h.01\" /><path d=\"M12 12h.01\" /><path d=\"M14 8h.01\" /><path d=\"M16 12h.01\" /><path d=\"M18 8h.01\" /><path d=\"M6 8h.01\" /><path d=\"M7 16h10\" /><path d=\"M8 12h.01\" /><rect width=\"20\" height=\"16\" x=\"2\" y=\"4\" rx=\"2\" /></svg>", "refresh-cw": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><path d=\"M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8\" /><path d=\"M21 3v5h-5\" /><path d=\"M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16\" /><path d=\"M8 16H3v5\" /></svg>", "x": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><path d=\"M18 6 6 18\" /><path d=\"m6 6 12 12\" /></svg>", "arrow-up": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><path d=\"m5 12 7-7 7 7\" /><path d=\"M12 19V5\" /></svg>", "hash": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><line x1=\"4\" x2=\"20\" y1=\"9\" y2=\"9\" /><line x1=\"4\" x2=\"20\" y1=\"15\" y2=\"15\" /><line x1=\"10\" x2=\"8\" y1=\"3\" y2=\"21\" /><line x1=\"16\" x2=\"14\" y1=\"3\" y2=\"21\" /></svg>", "bold": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><path d=\"M6 12h9a4 4 0 0 1 0 8H7a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h7a4 4 0 0 1 0 8\" /></svg>", "list": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><path d=\"M3 5h.01\" /><path d=\"M3 12h.01\" /><path d=\"M3 19h.01\" /><path d=\"M8 5h13\" /><path d=\"M8 12h13\" /><path d=\"M8 19h13\" /></svg>", "list-ordered": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><path d=\"M11 5h10\" /><path d=\"M11 12h10\" /><path d=\"M11 19h10\" /><path d=\"M4 4h1v5\" /><path d=\"M4 9h2\" /><path d=\"M6.5 20H3.4c0-1 2.6-1.925 2.6-3.5a1.5 1.5 0 0 0-2.6-1.02\" /></svg>", "square-check": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\" /><path d=\"m16 9-5.5 5.5L8 12\" /></svg>", "pin": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><path d=\"M12 17v5\" /><path d=\"M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z\" /></svg>", "pin-off": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><path d=\"M12 17v5\" /><path d=\"M15 9.34V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H7.89\" /><path d=\"m2 2 20 20\" /><path d=\"M9 9v1.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h11\" /></svg>", "share-2": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><circle cx=\"18\" cy=\"5\" r=\"3\" /><circle cx=\"6\" cy=\"12\" r=\"3\" /><circle cx=\"18\" cy=\"19\" r=\"3\" /><line x1=\"8.59\" x2=\"15.42\" y1=\"13.51\" y2=\"17.49\" /><line x1=\"15.41\" x2=\"8.59\" y1=\"6.51\" y2=\"10.49\" /></svg>", "trash-2": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><path d=\"M10 11v6\" /><path d=\"M14 11v6\" /><path d=\"M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6\" /><path d=\"M3 6h18\" /><path d=\"M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2\" /></svg>", "chevron-down": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><path d=\"m6 9 6 6 6-6\" /></svg>", "chevron-up": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><path d=\"m18 15-6-6-6 6\" /></svg>", "rotate-ccw": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\" /><path d=\"M3 3v5h5\" /></svg>"};
+window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><path d=\"M21 9a2.4 2.4 0 0 0-.706-1.706l-3.588-3.588A2.4 2.4 0 0 0 15 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2z\" /><path d=\"M15 3v5a1 1 0 0 0 1 1h5\" /></svg>", "search": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><path d=\"m21 21-4.34-4.34\" /><circle cx=\"11\" cy=\"11\" r=\"8\" /></svg>", "archive": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><rect width=\"20\" height=\"5\" x=\"2\" y=\"3\" rx=\"1\" /><path d=\"M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8\" /><path d=\"M10 12h4\" /></svg>", "arrow-left": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><path d=\"m12 19-7-7 7-7\" /><path d=\"M19 12H5\" /></svg>", "more-horizontal": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><circle cx=\"12\" cy=\"12\" r=\"1\" /><circle cx=\"19\" cy=\"12\" r=\"1\" /><circle cx=\"5\" cy=\"12\" r=\"1\" /></svg>", "check": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><path d=\"M20 6 9 17l-5-5\" /></svg>", "chevrons-down": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><path d=\"m7 6 5 5 5-5\" /><path d=\"m7 13 5 5 5-5\" /></svg>", "chevrons-up": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><path d=\"m17 11-5-5-5 5\" /><path d=\"m17 18-5-5-5 5\" /></svg>", "keyboard": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><path d=\"M10 8h.01\" /><path d=\"M12 12h.01\" /><path d=\"M14 8h.01\" /><path d=\"M16 12h.01\" /><path d=\"M18 8h.01\" /><path d=\"M6 8h.01\" /><path d=\"M7 16h10\" /><path d=\"M8 12h.01\" /><rect width=\"20\" height=\"16\" x=\"2\" y=\"4\" rx=\"2\" /></svg>", "refresh-cw": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><path d=\"M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8\" /><path d=\"M21 3v5h-5\" /><path d=\"M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16\" /><path d=\"M8 16H3v5\" /></svg>", "x": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><path d=\"M18 6 6 18\" /><path d=\"m6 6 12 12\" /></svg>", "arrow-up": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><path d=\"m5 12 7-7 7 7\" /><path d=\"M12 19V5\" /></svg>", "hash": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><line x1=\"4\" x2=\"20\" y1=\"9\" y2=\"9\" /><line x1=\"4\" x2=\"20\" y1=\"15\" y2=\"15\" /><line x1=\"10\" x2=\"8\" y1=\"3\" y2=\"21\" /><line x1=\"16\" x2=\"14\" y1=\"3\" y2=\"21\" /></svg>", "bold": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><path d=\"M6 12h9a4 4 0 0 1 0 8H7a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h7a4 4 0 0 1 0 8\" /></svg>", "list": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><path d=\"M3 5h.01\" /><path d=\"M3 12h.01\" /><path d=\"M3 19h.01\" /><path d=\"M8 5h13\" /><path d=\"M8 12h13\" /><path d=\"M8 19h13\" /></svg>", "list-ordered": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><path d=\"M11 5h10\" /><path d=\"M11 12h10\" /><path d=\"M11 19h10\" /><path d=\"M4 4h1v5\" /><path d=\"M4 9h2\" /><path d=\"M6.5 20H3.4c0-1 2.6-1.925 2.6-3.5a1.5 1.5 0 0 0-2.6-1.02\" /></svg>", "square-check": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\" /><path d=\"m16 9-5.5 5.5L8 12\" /></svg>", "pin": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><path d=\"M12 17v5\" /><path d=\"M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z\" /></svg>", "pin-off": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><path d=\"M12 17v5\" /><path d=\"M15 9.34V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H7.89\" /><path d=\"m2 2 20 20\" /><path d=\"M9 9v1.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h11\" /></svg>", "share-2": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><circle cx=\"18\" cy=\"5\" r=\"3\" /><circle cx=\"6\" cy=\"12\" r=\"3\" /><circle cx=\"18\" cy=\"19\" r=\"3\" /><line x1=\"8.59\" x2=\"15.42\" y1=\"13.51\" y2=\"17.49\" /><line x1=\"15.41\" x2=\"8.59\" y1=\"6.51\" y2=\"10.49\" /></svg>", "trash-2": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><path d=\"M10 11v6\" /><path d=\"M14 11v6\" /><path d=\"M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6\" /><path d=\"M3 6h18\" /><path d=\"M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2\" /></svg>", "chevron-down": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><path d=\"m6 9 6 6 6-6\" /></svg>", "chevron-up": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><path d=\"m18 15-6-6-6 6\" /></svg>", "rotate-ccw": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\" /><path d=\"M3 3v5h5\" /></svg>", "send": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><path d=\"M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z\" /><path d=\"m21.854 2.147-10.94 10.939\" /></svg>"};
 /* Jot Memos for Mira — main page script */
 (function () {
   "use strict";
@@ -2588,6 +2678,11 @@ window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\"
       this._startingEdit = false;
       this._lastLang = "";
       this._lastDraft = "";
+      this.sendMode = false;
+      this.selectedMemoIds = new Set();
+      this._sendingMemo = false;
+      this._sessionBound = false;
+      this._sessionUnavailable = false;
     }
 
     async init() {
@@ -2632,6 +2727,7 @@ window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\"
 
     async syncExternal() {
       if (this._editingCard) return;
+      this._sessionUnavailable = false;
       await this.loadSettings();
       applyUiLanguage(this.settings.language);
       if (UI_LANG !== this._lastLang) {
@@ -2880,6 +2976,8 @@ window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\"
         this.activeTag = null;
         this.render();
       });
+      this.sendBtn = this.addIconBtn(actions, "send", t("发给智能体", "Send to agent"), () => this.toggleSendMode());
+      this.sendBtn.style.display = "none";
       this.moreBtn = this.addIconBtn(actions, "more-horizontal", t("更多", "More"), (evt) => this.toggleMoreMenu(evt));
 
       this.moreMenuEl = actions.createDiv({ cls: "gm-more-menu" });
@@ -2993,6 +3091,33 @@ window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\"
       this.tagBarEl = root.createDiv({ cls: "gm-tagbar" });
       this.tagMenuEl = document.body.createDiv({ cls: "gm-tag-menu" });
       this.listEl = root.createDiv({ cls: "gm-list" });
+      this.sendBarEl = root.createDiv({ cls: "gm-send-bar" });
+      this.sendBarEl.style.display = "none";
+      const sendInfo = this.sendBarEl.createDiv({ cls: "gm-send-info" });
+      this.sendCountEl = sendInfo.createSpan({ cls: "gm-send-count" });
+      this.sendWarnEl = sendInfo.createSpan({ cls: "gm-send-warn" });
+      const sendCancelBtn = this.sendBarEl.createEl("button", {
+        cls: "gm-send-cancel",
+        text: t("取消", "Cancel"),
+        attr: { type: "button" },
+      });
+      sendCancelBtn.addEventListener("click", (evt) => {
+        evt.preventDefault();
+        evt.stopPropagation();
+        this.sendMode = false;
+        this.selectedMemoIds.clear();
+        this.render();
+      });
+      this.sendSubmitEl = this.sendBarEl.createEl("button", {
+        cls: "gm-send-submit",
+        text: t("发给智能体", "Send to agent"),
+        attr: { type: "button" },
+      });
+      this.sendSubmitEl.addEventListener("click", (evt) => {
+        evt.preventDefault();
+        evt.stopPropagation();
+        this.sendSelectedMemos();
+      });
 
       this.floatCollapseBtn = root.createEl("button", {
         cls: "gm-float-collapse",
@@ -3705,6 +3830,112 @@ window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\"
       };
     }
 
+    isSessionBound() {
+      if (this._sessionUnavailable) return false;
+      try {
+        return !!(window.space && space.session && typeof space.session.bound === "function" && space.session.bound());
+      } catch (e) {
+        return false;
+      }
+    }
+
+    selectedSendText() {
+      const ids = this.selectedMemoIds;
+      if (!ids || !ids.size) return "";
+      return (this.memos || [])
+        .filter((m) => m && !m.archived && ids.has(m.id))
+        .slice()
+        .sort((a, b) => (Number(!!b.pinned) - Number(!!a.pinned)) || ((b.createdMs || 0) - (a.createdMs || 0)))
+        .map((m) => String(m.body || "").trim())
+        .filter(Boolean)
+        .join("\n\n");
+    }
+
+    syncSendUi() {
+      const bound = !!this._sessionBound;
+      const active = bound && !this.showArchived;
+      if (this.sendBtn) {
+        this.sendBtn.style.display = active ? "" : "none";
+        this.sendBtn.classList.toggle("is-active", !!this.sendMode);
+        const label = this.sendMode ? t("取消发给", "Cancel send") : t("发给智能体", "Send to agent");
+        this.sendBtn.setAttr("aria-label", label);
+        this.sendBtn.setAttr("data-tip", label);
+      }
+      if (!this.sendBarEl) return;
+      const open = !!this.sendMode && active;
+      this.sendBarEl.style.display = open ? "" : "none";
+      const chosen = (this.memos || []).filter((m) => m && !m.archived && this.selectedMemoIds.has(m.id));
+      const text = this.selectedSendText();
+      const len = text.length;
+      const over = len > 4000;
+      this.sendCountEl.setText(
+        chosen.length
+          ? t("已选 " + chosen.length + " 条 · " + len + " / 4000 字", chosen.length + " selected · " + len + " / 4000 chars")
+          : t("勾选要发给智能体的小记", "Pick memos to send")
+      );
+      this.sendWarnEl.setText(over ? t("超过 4000 字，请少选几条", "Over 4,000 chars — select fewer") : "");
+      this.sendSubmitEl.textContent = chosen.length
+        ? t("发给智能体（" + chosen.length + " 条）", "Send to agent (" + chosen.length + ")")
+        : t("发给智能体", "Send to agent");
+      this.sendSubmitEl.disabled = !!this._sendingMemo || !chosen.length || over;
+    }
+
+    toggleSendMode() {
+      if (!this.isSessionBound() || this.showArchived || this._editingCard) return;
+      if (!this.sendMode) {
+        this.closeMoreMenu();
+        this.closeCardMenu();
+        this.closeTagMenu();
+      }
+      this.sendMode = !this.sendMode;
+      this.selectedMemoIds.clear();
+      this.render();
+    }
+
+    sendErrorMessage(e) {
+      const code = e && e.code;
+      if (code === "no_session") return t("当前没有绑定会话，请在会话里重新打开小记。", "No session is bound. Reopen Jot Memos from a session.");
+      if (code === "needs_gesture") return t("请直接点击发送按钮。", "Please click the send button directly.");
+      if (code === "not_granted") return t("没有获得发送权限，请在小记插件页确认授权。", "Send permission was not granted. Check the plugin's approval on its page.");
+      if (code === "not_open_to_you") return t("无法发送到这个会话。", "You cannot send to this session.");
+      return t("发送失败：", "Send failed: ") + ((e && e.message) || e);
+    }
+
+    async sendSelectedMemos() {
+      if (this._sendingMemo || !this._sessionBound || !this.sendMode || !this.selectedMemoIds.size) return;
+      const text = this.selectedSendText();
+      if (!text || text.length > 4000) {
+        this.syncSendUi();
+        return;
+      }
+      if (!(window.space && space.session && typeof space.session.send === "function")) {
+        toast(t("当前版本的 Mira 不支持发送到会话。", "This Mira version cannot send to a session."));
+        return;
+      }
+      this._sendingMemo = true;
+      this.syncSendUi();
+      try {
+        await space.session.send("send-memos", text);
+        this._sendingMemo = false;
+        this.sendMode = false;
+        this.selectedMemoIds.clear();
+        this.render();
+        toast(t("已发送到当前会话", "Sent to the current session"));
+      } catch (e) {
+        this._sendingMemo = false;
+        if (e && e.code === "no_session") {
+          this._sessionUnavailable = true;
+          this._sessionBound = false;
+          this.sendMode = false;
+          this.selectedMemoIds.clear();
+          this.render();
+        } else {
+          this.syncSendUi();
+        }
+        toast(this.sendErrorMessage(e));
+      }
+    }
+
     async refresh() {
       this.memos = await this.loadMemos();
       if (this.expandedId && !this.memos.some((m) => m.id === this.expandedId)) this.expandedId = null;
@@ -3738,8 +3969,17 @@ window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\"
 
     render() {
       this.closeCardMenu();
+      this._sessionBound = this.isSessionBound();
+      if (this.sendMode && (!this._sessionBound || this.showArchived)) {
+        this.sendMode = false;
+        this.selectedMemoIds.clear();
+      }
       const prevTagScrollLeft = this.tagScrollEl ? this.tagScrollEl.scrollLeft : 0;
       const all = this.memos || [];
+      const activeIds = new Set(all.filter((m) => m && !m.archived).map((m) => m.id));
+      for (const id of Array.from(this.selectedMemoIds)) {
+        if (!activeIds.has(id)) this.selectedMemoIds.delete(id);
+      }
       const pool = all.filter((m) => !!m.archived === this.showArchived);
       const query = (this.searchQuery || "").trim().toLowerCase();
       const tokens = query ? query.split(/\s+/).filter((tok) => tok && tok !== "#") : [];
@@ -3858,6 +4098,7 @@ window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\"
         this._listOverflow = false;
         this.listEl.classList.remove("is-overflowing");
         this.syncFloatVisibility();
+        this.syncSendUi();
         const searching = tokens.length > 0;
         const empty = this.listEl.createDiv({ cls: "gm-empty" });
         const ico = empty.createDiv({ cls: "gm-empty-icon" });
@@ -3889,6 +4130,7 @@ window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\"
       this._listOverflow = this.listEl.scrollHeight > this.listEl.clientHeight + 4;
       this.listEl.classList.toggle("is-overflowing", this._listOverflow);
       this.syncFloatVisibility();
+      this.syncSendUi();
     }
 
     renderBackupNudge(allMemos) {
@@ -4011,10 +4253,37 @@ window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\"
     }
 
     renderCard(m) {
+      const selectable = !!this.sendMode && !this.showArchived;
       const card = this.listEl.createDiv({
-        cls: "gm-card" + (m.pinned && !this.showArchived ? " is-pinned" : ""),
+        cls: "gm-card"
+          + (m.pinned && !this.showArchived ? " is-pinned" : "")
+          + (selectable ? " is-selectable" : "")
+          + (selectable && this.selectedMemoIds.has(m.id) ? " is-selected" : ""),
       });
       card.dataset.id = m.id || "";
+
+      let pickBox = null;
+      if (selectable) {
+        pickBox = document.createElement("input");
+        pickBox.type = "checkbox";
+        pickBox.className = "gm-card-check";
+        pickBox.checked = this.selectedMemoIds.has(m.id);
+        pickBox.setAttribute("aria-label", t("选择这条小记", "Select memo"));
+        pickBox.addEventListener("change", () => {
+          if (pickBox.checked) this.selectedMemoIds.add(m.id);
+          else this.selectedMemoIds.delete(m.id);
+          card.classList.toggle("is-selected", pickBox.checked);
+          this.syncSendUi();
+        });
+        card.appendChild(pickBox);
+        card.addEventListener("click", (evt) => {
+          if (!this.sendMode) return;
+          const target = evt.target;
+          if (target && target.closest && target.closest("button, a, input, textarea, .gm-inline-tag, .gm-card-editor")) return;
+          pickBox.checked = !pickBox.checked;
+          pickBox.dispatchEvent(new Event("change", { bubbles: true }));
+        });
+      }
 
       const bodyEl = card.createDiv({ cls: "gm-card-text" });
       this.renderTextWithTags(bodyEl, m.body, m);
@@ -4028,6 +4297,10 @@ window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\"
 
       const foot = card.createDiv({ cls: "gm-card-foot" });
       card.addEventListener("dblclick", (evt) => {
+        if (this.sendMode) {
+          evt.preventDefault();
+          return;
+        }
         const target = evt.target;
         if (target && target.closest && target.closest("button, a, input, textarea, .gm-inline-tag, .gm-card-editor")) return;
         evt.preventDefault();
