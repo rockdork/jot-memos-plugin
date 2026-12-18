@@ -1852,6 +1852,48 @@ input.gm-folder-input {
 }
 .gm-backup-nudge-close:hover { opacity: 1; background: var(--gm-hover); }
 .gm-backup-nudge-close svg { width: 12px; height: 12px; }
+/* 图标按钮悬浮气泡提示 */
+[data-tip] { position: relative; }
+[data-tip]::after {
+  content: attr(data-tip);
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 6px);
+  transform: translate(-50%, -2px);
+  padding: 4px 7px;
+  border-radius: 6px;
+  background: light-dark(#2b2a27, #f1efe9);
+  color: light-dark(#ffffff, #1d1c1a);
+  font-family: var(--gm-font);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: 0;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 9600;
+  transition: opacity 0.12s ease, transform 0.12s ease;
+}
+[data-tip]:hover::after,
+[data-tip]:focus-visible::after {
+  opacity: 1;
+  transform: translate(-50%, 0);
+  transition-delay: 0.18s;
+}
+.gm-card-actions [data-tip]::after,
+.gm-format-bar [data-tip]::after {
+  top: auto;
+  bottom: calc(100% + 6px);
+  transform: translate(-50%, 2px);
+}
+.gm-card-actions [data-tip]:hover::after,
+.gm-card-actions [data-tip]:focus-visible::after,
+.gm-format-bar [data-tip]:hover::after,
+.gm-format-bar [data-tip]:focus-visible::after {
+  transform: translate(-50%, 0);
+}
 
 </style>
 </head>
@@ -2816,7 +2858,7 @@ window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\"
       const actions = header.createDiv({ cls: "gm-actions" });
       this.searchBtn = actions.createEl("button", {
         cls: "gm-icon-btn",
-        attr: { type: "button", "aria-label": t("搜索小记", "Search memos") },
+        attr: { type: "button", "aria-label": t("搜索小记", "Search memos"), "data-tip": t("搜索小记", "Search memos") },
       });
       setIcon(this.searchBtn, "search");
       this.searchBtn.addEventListener("click", (evt) => {
@@ -2827,7 +2869,7 @@ window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\"
       });
       this.archiveBtn = actions.createEl("button", {
         cls: "gm-icon-btn",
-        attr: { type: "button", "aria-label": t("查看归档", "View archive") },
+        attr: { type: "button", "aria-label": t("查看归档", "View archive"), "data-tip": t("查看归档", "View archive") },
       });
       this.archiveIconEl = this.archiveBtn.createSpan({ cls: "gm-action-icon" });
       setIcon(this.archiveIconEl, "archive");
@@ -2986,7 +3028,7 @@ window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\"
     addIconBtn(parent, icon, label, onClick) {
       const btn = parent.createEl("button", {
         cls: "gm-icon-btn",
-        attr: { "aria-label": label, type: "button" },
+        attr: { "aria-label": label, type: "button", "data-tip": label },
       });
       setIcon(btn, icon);
       btn.addEventListener("click", (evt) => {
@@ -3343,7 +3385,7 @@ window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\"
       for (const [icon, label, kind] of defs) {
         const btn = bar.createEl("button", {
           cls: "gm-format-btn",
-          attr: { type: "button", "aria-label": label, title: label },
+          attr: { type: "button", "aria-label": label, "data-tip": label },
         });
         setIcon(btn, icon);
         btn.addEventListener("mousedown", (evt) => {
@@ -3736,7 +3778,9 @@ window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\"
       const visibleCount = this.activeTag || tokens.length ? sorted.length : pool.length;
       this.countEl.setText(t(visibleCount + " 条", visibleCount === 1 ? "1 memo" : visibleCount + " memos"));
       this.archiveBtn.classList.toggle("is-active", this.showArchived);
-      this.archiveBtn.setAttr("aria-label", this.showArchived ? t("返回小记", "Back to memos") : t("查看归档", "View archive"));
+      const archiveLabel = this.showArchived ? t("返回小记", "Back to memos") : t("查看归档", "View archive");
+      this.archiveBtn.setAttr("aria-label", archiveLabel);
+      this.archiveBtn.setAttr("data-tip", archiveLabel);
       setIcon(this.archiveIconEl, this.showArchived ? "arrow-left" : "archive");
       this.captureEl.style.display = this.showArchived ? "none" : "";
       this.renderBackupNudge(all);
@@ -3757,7 +3801,7 @@ window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\"
         }
         const moreBtn = this.tagBarEl.createEl("button", {
           cls: "gm-tag-more is-hidden",
-          attr: { type: "button", "aria-label": t("全部标签", "All tags"), title: t("全部标签", "All tags") },
+          attr: { type: "button", "aria-label": t("全部标签", "All tags"), "data-tip": t("全部标签", "All tags") },
         });
         setIcon(moreBtn, "chevron-down");
         moreBtn.addEventListener("click", (evt) => {
@@ -3871,7 +3915,7 @@ window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\"
       nudge.createSpan({ cls: "gm-backup-nudge-text", text });
       const closeBtn = nudge.createEl("button", {
         cls: "gm-backup-nudge-close",
-        attr: { type: "button", "aria-label": t("暂时忽略备份提醒", "Snooze backup reminder") },
+        attr: { type: "button", "aria-label": t("暂时忽略备份提醒", "Snooze backup reminder"), "data-tip": t("暂时忽略备份提醒", "Snooze backup reminder") },
       });
       setIcon(closeBtn, "x");
       closeBtn.addEventListener("click", async (evt) => {
@@ -4429,7 +4473,7 @@ window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\"
     addCardBtn(parent, icon, label, active, onClick, extraCls) {
       const btn = parent.createEl("button", {
         cls: "gm-card-btn" + (active ? " is-active" : "") + (extraCls ? " " + extraCls : ""),
-        attr: { "aria-label": label, type: "button" },
+        attr: { "aria-label": label, type: "button", "data-tip": label },
       });
       setIcon(btn, icon);
       btn.addEventListener("click", (evt) => {

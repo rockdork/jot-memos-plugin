@@ -491,6 +491,30 @@ LIST_MARK_TEST = r"""
     assert('editor marker fully opaque', marks.every(m => getComputedStyle(m).opacity === '1'));
 """
 
+TOOLTIP_TEST = r"""
+    await wait(350);
+    const searchBtn = q('.gm-actions button[aria-label="搜索小记"]');
+    const archiveBtn = q('.gm-actions button[aria-label="查看归档"]');
+    const moreBtn = q('.gm-actions button[aria-label="更多"]');
+    assert('header search has tooltip', searchBtn && searchBtn.getAttribute('data-tip') === '搜索小记');
+    assert('header archive has tooltip', archiveBtn && archiveBtn.getAttribute('data-tip') === '查看归档');
+    assert('header more has tooltip', moreBtn && moreBtn.getAttribute('data-tip') === '更多');
+    const pinBtn = q('.gm-card button[aria-label="置顶"]');
+    const cardArchiveBtn = q('.gm-card button[aria-label="归档"]');
+    const cardMoreBtn = q('.gm-card button[aria-label="更多操作"]');
+    assert('card pin has tooltip', pinBtn && pinBtn.getAttribute('data-tip') === '置顶');
+    assert('card archive has tooltip', cardArchiveBtn && cardArchiveBtn.getAttribute('data-tip') === '归档');
+    assert('card more has tooltip', cardMoreBtn && cardMoreBtn.getAttribute('data-tip') === '更多操作');
+    assert('format buttons have tooltip', qa('.gm-format-bar button').length >= 5 && qa('.gm-format-bar button').every(b => !!b.getAttribute('data-tip')));
+    const tipContent = getComputedStyle(searchBtn, '::after').content;
+    assert('tooltip bubble css renders label', tipContent.indexOf('搜索小记') >= 0, tipContent);
+    assert('tooltip hidden until hover', getComputedStyle(searchBtn, '::after').opacity === '0');
+    archiveBtn.click();
+    await wait(200);
+    assert('archive toggle updates tooltip', archiveBtn.getAttribute('data-tip') === '返回小记' && archiveBtn.getAttribute('aria-label') === '返回小记', archiveBtn.getAttribute('data-tip'));
+    assert('card unarchive has tooltip', q('.gm-card button[aria-label="取消归档"]').getAttribute('data-tip') === '取消归档');
+"""
+
 
 def run_suite(title, page, store, body):
     harness = (
@@ -564,6 +588,11 @@ def main():
             "jot-memos:settings": {"language": "zh"},
             "jot-memos:memo:20261218-100000-aaaaaa": {"id": "20261218-100000-aaaaaa", "createdMs": 1766010000000, "body": "1. 第一项\n2. 第二项", "pinned": False, "archived": False},
         }, LIST_MARK_TEST),
+        ("tooltips", "app.html", {
+            "jot-memos:settings": {"language": "zh"},
+            "jot-memos:memo:20261218-100000-aaaaaa": {"id": "20261218-100000-aaaaaa", "createdMs": 1766010000000, "body": "带悬浮提示的小记", "pinned": False, "archived": False},
+            "jot-memos:memo:20261218-100100-bbbbbb": {"id": "20261218-100100-bbbbbb", "createdMs": 1766010060000, "body": "已归档的小记", "pinned": False, "archived": True},
+        }, TOOLTIP_TEST),
         ("agent unbound", "agent.html", {
             "__unbound": True,
             "jot-memos:settings": {"language": "zh"},
