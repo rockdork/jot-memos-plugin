@@ -111,6 +111,7 @@ APP_CORE = r"""
     const allMemos = () => Array.from(window.__store.entries()).filter(([k]) => k.indexOf('jot-memos:memo:') === 0).map(([, v]) => v);
     assert('memo saved to storage', allMemos().length === 1);
     assert('card rendered', qa('.gm-card').length === 1, 'cards=' + qa('.gm-card').length);
+    assert('light card is white', getComputedStyle(qa('.gm-card')[0]).backgroundColor === 'rgb(255, 255, 255)', getComputedStyle(qa('.gm-card')[0]).backgroundColor);
     assert('tag highlighted', !!q('.gm-inline-tag') && q('.gm-inline-tag').textContent === '#测试');
     assert('bold rendered', !!q('.gm-card-text strong') && q('.gm-card-text strong').textContent === '重点');
     assert('count updated', q('.gm-count').textContent.indexOf('1') === 0, q('.gm-count').textContent);

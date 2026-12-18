@@ -1,6 +1,6 @@
 {
   "name": "jot-memos-mira",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "private": true,
   "description": "Jot Memos (小记) — a quick-capture memo plugin for Mira, ported from the Obsidian jot-memos plugin.",
   "license": "MIT",

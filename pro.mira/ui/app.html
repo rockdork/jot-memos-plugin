@@ -1755,6 +1755,14 @@ input.gm-folder-input {
 }
 
 
+/* 浅色模式卡片用纯白：主题 --card 的灰底在浅色下显脏；深色保持原卡片色 */
+@supports (background: light-dark(#ffffff, #000000)) {
+  .gm-card,
+  .gm-capture { background: light-dark(#ffffff, var(--gm-card)); }
+  .gm-card.is-pinned {
+    background: light-dark(#ffffff, color-mix(in srgb, var(--gm-yellow) 7%, var(--gm-card)));
+  }
+}
 /* 卡片「更多操作」菜单：单按钮收口置顶/归档/分享/删除 */
 .gm-more-menu.gm-card-menu {
   position: fixed;
