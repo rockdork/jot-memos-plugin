@@ -2081,6 +2081,60 @@ window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\"
     };
   }
 
+  /* ------------------------------------------------------------------ 输入框光标滚动 */
+  function measureCaretInInput(input, pos) {
+    const rect = input.getBoundingClientRect();
+    const cs = window.getComputedStyle(input);
+    const mirror = document.createElement("div");
+    for (const prop of [
+      "fontFamily", "fontSize", "fontWeight", "fontStyle", "lineHeight", "letterSpacing", "textAlign",
+      "paddingTop", "paddingRight", "paddingBottom", "paddingLeft",
+      "borderTopWidth", "borderRightWidth", "borderBottomWidth", "borderLeftWidth",
+      "boxSizing", "textTransform", "wordSpacing",
+    ]) {
+      mirror.style[prop] = cs[prop];
+    }
+    mirror.style.position = "fixed";
+    mirror.style.visibility = "hidden";
+    mirror.style.pointerEvents = "none";
+    mirror.style.left = rect.left + "px";
+    mirror.style.top = rect.top + "px";
+    mirror.style.width = rect.width + "px";
+    mirror.style.height = "auto";
+    mirror.style.whiteSpace = "pre-wrap";
+    mirror.style.overflowWrap = "break-word";
+    mirror.style.wordBreak = "break-word";
+    const value = input.value || "";
+    const at = pos != null ? pos : input.selectionStart != null ? input.selectionStart : value.length;
+    mirror.textContent = value.slice(0, at);
+    const marker = document.createElement("span");
+    marker.textContent = "\u200b";
+    mirror.appendChild(marker);
+    document.body.appendChild(mirror);
+    const mr = marker.getBoundingClientRect();
+    const top = mr.top - rect.top;
+    const height = Math.max(mr.height, parseFloat(cs.lineHeight) || 18);
+    mirror.remove();
+    return { top, bottom: top + height };
+  }
+
+  function ensureCaretVisible(input) {
+    if (!input) return;
+    const value = input.value || "";
+    // 输入框先变成 auto 再收回 max-height 会把 scrollTop 清零：这里按光标位置重新滚到可见区
+    if (input.scrollHeight <= input.clientHeight + 1) {
+      if (input.scrollTop !== 0) input.scrollTop = 0;
+      return;
+    }
+    const pos = input.selectionStart != null ? input.selectionStart : value.length;
+    const caret = measureCaretInInput(input, pos);
+    let st = input.scrollTop;
+    const viewH = input.clientHeight;
+    if (caret.top < st) st = Math.max(0, caret.top - 4);
+    else if (caret.bottom > st + viewH) st = caret.bottom - viewH + 4;
+    if (st !== input.scrollTop) input.scrollTop = st;
+  }
+
   /* ------------------------------------------------------------------ 分享图片 */
 
   const SHARE_TEMPLATES = [
@@ -2833,6 +2887,8 @@ window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\"
       this.saveBtn.addEventListener("click", () => this.submitMemo());
       this.captureInput.addEventListener("input", () => {
         this.autoGrow();
+        ensureCaretVisible(this.captureInput);
+        if (this.captureBackdrop) this.captureBackdrop.scrollTop = this.captureInput.scrollTop;
         this.updateSaveBtn();
         this.setDraft(this.captureInput.value);
       });
@@ -3035,6 +3091,7 @@ window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\"
       this.captureInput.value = val;
       if (persist !== false) this.setDraft(val);
       this.autoGrow();
+      ensureCaretVisible(this.captureInput);
       this.updateSaveBtn();
       if (this.captureBackdrop) this.renderEditorHighlight(this.captureInput, this.captureBackdrop);
     }
@@ -4252,6 +4309,8 @@ window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\"
       const grow = () => {
         input.style.height = "auto";
         input.style.height = Math.min(Math.max(input.scrollHeight || 46, 46), 260) + "px";
+        ensureCaretVisible(input);
+        if (backdrop) backdrop.scrollTop = input.scrollTop;
       };
       grow();
 

@@ -224,6 +224,19 @@ APP_CORE = r"""
     await wait(6000);
     assert('delete persists after undo window', allMemos().length === 1 && !q('.gm-undo-bar'), 'n=' + allMemos().length + ' bar=' + !!q('.gm-undo-bar'));
 
+    const manyLines = Array.from({ length: 12 }, (_, i) => '第' + (i + 1) + '行').join('\n');
+    cap.value = manyLines;
+    cap.setSelectionRange(manyLines.length, manyLines.length);
+    cap.dispatchEvent(new Event('input', { bubbles: true }));
+    await wait(100);
+    assert('capture overflows with many lines', cap.scrollHeight > cap.clientHeight, 'sh=' + cap.scrollHeight + ' ch=' + cap.clientHeight);
+    assert('capture auto-scrolls caret into view', cap.scrollTop > 0, 'scrollTop=' + cap.scrollTop);
+    const capBack = q('.gm-editor-backdrop');
+    assert('capture backdrop follows scroll', capBack && Math.abs(capBack.scrollTop - cap.scrollTop) <= 1, 'bd=' + (capBack && capBack.scrollTop) + ' ta=' + cap.scrollTop);
+    cap.value = '';
+    cap.dispatchEvent(new Event('input', { bubbles: true }));
+    await wait(80);
+
     typeInto(q('.gm-capture-input'), '草稿内容');
     await wait(500);
     assert('draft saved', window.__store.get('jot-memos:draft') === '草稿内容', JSON.stringify(window.__store.get('jot-memos:draft')));

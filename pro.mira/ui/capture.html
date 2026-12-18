@@ -245,6 +245,58 @@ window.__GM_ARROW_UP__ = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\"
     input.style.height = Math.min(Math.max(input.scrollHeight || 64, 64), 220) + "px";
   }
 
+  function measureCaretInInput(el, pos) {
+    const rect = el.getBoundingClientRect();
+    const cs = window.getComputedStyle(el);
+    const mirror = document.createElement("div");
+    for (const prop of [
+      "fontFamily", "fontSize", "fontWeight", "fontStyle", "lineHeight", "letterSpacing", "textAlign",
+      "paddingTop", "paddingRight", "paddingBottom", "paddingLeft",
+      "borderTopWidth", "borderRightWidth", "borderBottomWidth", "borderLeftWidth",
+      "boxSizing", "textTransform", "wordSpacing",
+    ]) {
+      mirror.style[prop] = cs[prop];
+    }
+    mirror.style.position = "fixed";
+    mirror.style.visibility = "hidden";
+    mirror.style.pointerEvents = "none";
+    mirror.style.left = rect.left + "px";
+    mirror.style.top = rect.top + "px";
+    mirror.style.width = rect.width + "px";
+    mirror.style.height = "auto";
+    mirror.style.whiteSpace = "pre-wrap";
+    mirror.style.overflowWrap = "break-word";
+    mirror.style.wordBreak = "break-word";
+    const value = el.value || "";
+    const at = pos != null ? pos : el.selectionStart != null ? el.selectionStart : value.length;
+    mirror.textContent = value.slice(0, at);
+    const marker = document.createElement("span");
+    marker.textContent = "\u200b";
+    mirror.appendChild(marker);
+    document.body.appendChild(mirror);
+    const mr = marker.getBoundingClientRect();
+    const top = mr.top - rect.top;
+    const height = Math.max(mr.height, parseFloat(cs.lineHeight) || 18);
+    mirror.remove();
+    return { top, bottom: top + height };
+  }
+
+  function ensureCaretVisible(el) {
+    if (!el) return;
+    const value = el.value || "";
+    if (el.scrollHeight <= el.clientHeight + 1) {
+      if (el.scrollTop !== 0) el.scrollTop = 0;
+      return;
+    }
+    const pos = el.selectionStart != null ? el.selectionStart : value.length;
+    const caret = measureCaretInInput(el, pos);
+    let st = el.scrollTop;
+    const viewH = el.clientHeight;
+    if (caret.top < st) st = Math.max(0, caret.top - 4);
+    else if (caret.bottom > st + viewH) st = caret.bottom - viewH + 4;
+    if (st !== el.scrollTop) el.scrollTop = st;
+  }
+
   function updateSaveBtn() {
     if (!saveBtn || !input) return;
     const has = !!input.value.trim();
@@ -531,6 +583,7 @@ window.__GM_ARROW_UP__ = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\"
 
     input.addEventListener("input", () => {
       autoGrow();
+      ensureCaretVisible(input);
       updateSaveBtn();
       setDraft(input.value);
     });
