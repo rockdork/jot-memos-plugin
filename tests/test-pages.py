@@ -307,6 +307,15 @@ APP_EXTRA = r"""
     q('.gm-confirm-modal .gm-confirm-cancel').click();
     await wait(150);
     assert('cancel keeps memo', !!qa('.gm-card').find(c => c.textContent.indexOf('普通小记') >= 0));
+
+    const hoverCard = qa('.gm-card').find(c => c.textContent.indexOf('普通小记') >= 0);
+    hoverCard.querySelector('button[aria-label="更多操作"]').click();
+    await wait(60);
+    const hoverMenu = q('.gm-card-menu');
+    assert('card menu opens before hover-close test', !!hoverMenu);
+    hoverMenu.dispatchEvent(new MouseEvent('mouseleave'));
+    await wait(320);
+    assert('card menu closes after pointer leaves', !q('.gm-card-menu'));
 """
 
 APP_FRESH_BACKUP = r"""
