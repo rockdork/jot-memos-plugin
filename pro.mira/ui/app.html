@@ -1,0 +1,4163 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Jot Memos</title>
+<style>
+
+:root {
+  --gm-bg: var(--background, #ffffff);
+  --gm-fg: var(--foreground, #1b1b1f);
+  --gm-card: var(--card, #f4f4f5);
+  --gm-border: var(--border, #e3e3e6);
+  --gm-primary: var(--primary, #e36d32);
+  --gm-primary-hover: color-mix(in srgb, var(--gm-primary) 86%, #000);
+  --gm-muted: var(--muted-foreground, #78787f);
+  --gm-faint: color-mix(in srgb, var(--gm-muted) 72%, transparent);
+  --gm-hover: color-mix(in srgb, var(--gm-fg) 8%, transparent);
+  --gm-on-primary: #ffffff;
+  --gm-yellow: #e7b416;
+  --gm-red: #dc4c4c;
+  --gm-font: var(--font-sans, -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif);
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--gm-bg);
+  color: var(--gm-fg);
+  font-family: var(--gm-font);
+  font-size: 14px;
+  -webkit-font-smoothing: antialiased;
+}
+button {
+  font: inherit;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  padding: 0;
+  appearance: none;
+  -webkit-appearance: none;
+}
+input, textarea, select { font: inherit; }
+#app { height: 100%; }
+.gm-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(0, 0, 0, 0.45);
+}
+.gm-modal {
+  background: var(--gm-bg);
+  color: var(--gm-fg);
+  border: 1px solid var(--gm-border);
+  border-radius: 14px;
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.28);
+  max-height: 92vh;
+  overflow: auto;
+  box-sizing: border-box;
+}
+.gm-modal-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--gm-fg);
+  margin-bottom: 12px;
+}
+.gm-modal .gm-confirm-cancel {
+  height: 30px;
+  padding: 0 14px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--gm-muted);
+  background: transparent;
+  cursor: pointer;
+}
+.gm-modal .gm-confirm-cancel:hover {
+  background: var(--gm-hover);
+  color: var(--gm-fg);
+}
+
+/* ------------------------------------------------------------------ 小记面板 */
+.gm-view {
+  padding: 0 !important;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  background: var(--gm-bg);
+}
+
+.gm-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px 6px;
+  flex: 0 0 auto;
+}
+
+.gm-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.gm-title-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--gm-primary) 12%, transparent);
+  color: var(--gm-primary);
+}
+
+.gm-title-icon svg {
+  width: 13px;
+  height: 13px;
+}
+
+.gm-title {
+  font-weight: 600;
+  font-size: 14.5px;
+  letter-spacing: 0.01em;
+  color: var(--gm-fg);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gm-count {
+  flex: 0 0 auto;
+  font-size: 10.5px;
+  line-height: 1.5;
+  color: var(--gm-faint);
+  background: var(--gm-card);
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-variant-numeric: tabular-nums;
+}
+
+.gm-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: 0 0 auto;
+  position: relative;
+}
+
+button.gm-action-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 9px;
+  border-radius: 999px;
+  background: transparent;
+  border: 1px solid transparent;
+  box-shadow: none;
+  color: var(--gm-muted);
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+}
+
+button.gm-action-pill:hover {
+  background: var(--gm-hover);
+  color: var(--gm-fg);
+}
+
+button.gm-action-pill.is-active {
+  background: color-mix(in srgb, var(--gm-primary) 13%, transparent);
+  color: var(--gm-primary);
+  border-color: color-mix(in srgb, var(--gm-primary) 22%, transparent);
+}
+
+.gm-action-icon {
+  display: inline-flex;
+  align-items: center;
+}
+
+.gm-action-icon svg {
+  width: 13px;
+  height: 13px;
+}
+
+.gm-action-label {
+  line-height: 1;
+}
+
+.gm-icon-btn {
+  padding: 0;
+  height: 26px;
+  width: 26px;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  border-radius: 999px;
+  color: var(--gm-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+.gm-icon-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+.gm-icon-btn:hover {
+  background: var(--gm-hover);
+  color: var(--gm-fg);
+}
+
+.gm-icon-btn.is-active {
+  background: color-mix(in srgb, var(--gm-primary) 14%, transparent);
+  color: var(--gm-primary);
+}
+
+.gm-icon-btn.is-active:hover {
+  background: color-mix(in srgb, var(--gm-primary) 20%, transparent);
+  color: var(--gm-primary);
+}
+
+/* 更多下拉菜单 */
+.gm-more-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  min-width: 148px;
+  padding: 4px;
+  display: none;
+  flex-direction: column;
+  gap: 1px;
+  background: var(--gm-bg);
+  border: 1px solid color-mix(in srgb, var(--gm-border) 75%, transparent);
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+  z-index: 20;
+}
+
+.gm-more-menu.is-open {
+  display: flex;
+}
+
+.gm-more-sep {
+  height: 1px;
+  margin: 4px 6px;
+  background: color-mix(in srgb, var(--gm-border) 70%, transparent);
+}
+
+.gm-more-menu button.gm-more-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 30px;
+  padding: 0 8px;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  border-radius: 6px;
+  color: var(--gm-fg);
+  font-size: 12px;
+  font-weight: 400;
+  text-align: left;
+  cursor: pointer;
+  justify-content: flex-start;
+}
+
+.gm-more-menu button.gm-more-item:hover {
+  background: var(--gm-hover);
+}
+
+.gm-more-item-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--gm-muted);
+}
+
+.gm-more-item-icon svg {
+  width: 14px;
+  height: 14px;
+}
+
+.gm-more-check {
+  margin-left: auto;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  color: var(--gm-primary);
+}
+
+.gm-more-check svg {
+  width: 14px;
+  height: 14px;
+}
+
+.gm-more-item.is-active .gm-more-check {
+  display: inline-flex;
+}
+
+/* 速记卡片 */
+.gm-capture {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 6px 12px 4px;
+  padding: 10px 12px 8px;
+  border: 1px solid color-mix(in srgb, var(--gm-border) 85%, transparent);
+  border-radius: 12px;
+  background: var(--gm-card);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.gm-capture:focus-within {
+  border-color: color-mix(in srgb, var(--gm-primary) 35%, var(--gm-border));
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--gm-primary) 9%, transparent);
+}
+
+.gm-capture-input {
+  width: 100%;
+  min-height: 46px;
+  max-height: 140px;
+  height: 46px;
+  resize: none;
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  outline: none !important;
+  font-size: 13.5px;
+  line-height: 1.55;
+  padding: 2px 0;
+  color: var(--gm-fg);
+  font-family: var(--gm-font);
+}
+
+.gm-capture-input::placeholder {
+  color: var(--gm-faint);
+}
+
+.gm-capture-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.gm-capture-hint {
+  font-size: 11px;
+  color: var(--gm-faint);
+}
+
+.gm-view button.gm-capture-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: 999px;
+  flex: 0 0 auto;
+  background: transparent;
+  color: var(--gm-faint);
+  border: none;
+  box-shadow: none;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, transform 0.15s ease;
+}
+
+.gm-capture-btn svg {
+  width: 15px;
+  height: 15px;
+}
+
+.gm-view button.gm-capture-btn:hover {
+  background: var(--gm-hover);
+  color: var(--gm-muted);
+}
+
+.gm-view button.gm-capture-btn.has-value {
+  background: var(--gm-primary);
+  color: var(--gm-on-primary);
+}
+
+.gm-view button.gm-capture-btn.has-value:hover {
+  background: var(--gm-primary-hover);
+  color: var(--gm-on-primary);
+  transform: translateY(-1px);
+}
+
+/* 标签筛选条 */
+.gm-tagbar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 6px;
+  padding: 6px 12px;
+  overflow: visible;
+}
+
+.gm-tag-scroll {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  padding: 1px 0;
+}
+
+.gm-tag-scroll::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+.gm-tagbar.has-overflow .gm-tag-scroll {
+  -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 18px), transparent 100%);
+  mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 18px), transparent 100%);
+}
+
+.gm-view button.gm-tag-more {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: none;
+  box-shadow: none;
+  border-radius: 999px;
+  background: var(--gm-card);
+  color: var(--gm-muted);
+  cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+.gm-view button.gm-tag-more:hover {
+  background: var(--gm-hover);
+  color: var(--gm-fg);
+}
+
+.gm-view button.gm-tag-more.is-hidden {
+  display: none;
+}
+
+.gm-tag-more svg {
+  width: 14px;
+  height: 14px;
+}
+
+.gm-tag-menu {
+  position: fixed;
+  z-index: 10001;
+  display: none;
+  flex-direction: column;
+  gap: 1px;
+  padding: 4px;
+  overflow-y: auto;
+  background: var(--gm-bg);
+  border: 1px solid color-mix(in srgb, var(--gm-border) 75%, transparent);
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+}
+
+.gm-tag-menu.is-open {
+  display: flex;
+}
+
+.gm-tag-menu-item {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 30px;
+  padding: 0 8px;
+  border: none !important;
+  box-shadow: none !important;
+  border-radius: 6px;
+  background: transparent !important;
+  color: var(--gm-fg);
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.gm-tag-menu-item:hover {
+  background: var(--gm-hover) !important;
+}
+
+.gm-tag-menu-item.is-active {
+  background: color-mix(in srgb, var(--gm-primary) 13%, transparent) !important;
+  color: var(--gm-primary);
+}
+
+.gm-tag-menu-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gm-tag-menu-count {
+  flex: 0 0 auto;
+  font-size: 10.5px;
+  color: var(--gm-faint);
+}
+
+.gm-tag-chip {
+  flex: 0 0 auto;
+  font-size: 11.5px;
+  padding: 3px 9px;
+  height: auto;
+  border-radius: 999px;
+  background: var(--gm-card);
+  color: var(--gm-muted);
+  border: 1px solid transparent;
+  box-shadow: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+}
+
+.gm-tag-chip:hover {
+  background: var(--gm-hover);
+  color: var(--gm-fg);
+}
+
+button.gm-tag-chip.is-active {
+  background: color-mix(in srgb, var(--gm-primary) 14%, transparent);
+  color: var(--gm-primary);
+  border-color: color-mix(in srgb, var(--gm-primary) 26%, transparent);
+}
+
+.gm-tag-count {
+  opacity: 0.6;
+  font-size: 10px;
+}
+
+/* 小记列表 */
+.gm-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 6px 12px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.gm-list::-webkit-scrollbar {
+  width: 6px;
+}
+
+.gm-list::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--gm-faint) 35%, transparent);
+  border-radius: 3px;
+}
+
+.gm-card {
+  border: 1px solid color-mix(in srgb, var(--gm-border) 55%, transparent);
+  border-radius: 12px;
+  padding: 12px 12px 7px;
+  background: var(--gm-card);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.gm-card:hover {
+  border-color: color-mix(in srgb, var(--gm-border) 100%, transparent);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.07);
+}
+
+.gm-card.is-pinned {
+  border-color: color-mix(in srgb, var(--gm-yellow) 30%, var(--gm-border));
+  background: color-mix(in srgb, var(--gm-yellow) 7%, var(--gm-card));
+}
+
+.gm-card-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.62;
+  font-size: 13.5px;
+  letter-spacing: 0.005em;
+  color: var(--gm-fg);
+  padding-top: 1px;
+}
+
+.gm-inline-tag {
+  color: var(--gm-primary);
+  background: color-mix(in srgb, var(--gm-primary) 10%, transparent);
+  border-radius: 4px;
+  padding: 0 3px;
+  margin: 0 1px;
+  font-size: 0.94em;
+  cursor: pointer;
+  transition: background 0.12s ease;
+}
+
+.gm-inline-tag:hover {
+  background: color-mix(in srgb, var(--gm-primary) 18%, transparent);
+  text-decoration: none;
+}
+
+.gm-wikilink {
+  color: var(--gm-primary);
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--gm-primary) 38%, transparent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+  border-radius: 3px;
+  transition: background 0.12s ease;
+}
+
+.gm-wikilink:hover {
+  background: color-mix(in srgb, var(--gm-primary) 10%, transparent);
+  text-decoration-color: currentColor;
+}
+
+.gm-wikilink.is-unresolved {
+  color: var(--gm-muted);
+  text-decoration-style: dashed;
+  text-decoration-color: color-mix(in srgb, var(--gm-muted) 55%, transparent);
+}
+
+.gm-card.is-collapsed .gm-card-text {
+  max-height: 224px;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - 26px), transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - 26px), transparent 100%);
+}
+
+.gm-view button.gm-card-expand,
+.gm-view button.gm-card-collapse {
+  display: none;
+  align-items: center;
+  gap: 2px;
+  height: 22px;
+  margin: -2px 0;
+  padding: 0 4px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--gm-primary);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+.gm-card:hover .gm-card-meta .gm-card-expand,
+.gm-card:focus-within .gm-card-meta .gm-card-expand,
+.gm-card:hover .gm-card-meta .gm-card-collapse,
+.gm-card:focus-within .gm-card-meta .gm-card-collapse {
+  display: inline-flex;
+}
+
+/* 仅可展开 / 收起的长便签，悬浮时用按钮替换左下角时间；短便签保留时间 */
+.gm-card:has(.gm-card-expand):hover .gm-card-meta .gm-card-time,
+.gm-card:has(.gm-card-collapse):hover .gm-card-meta .gm-card-time,
+.gm-card:has(.gm-card-expand):focus-within .gm-card-meta .gm-card-time,
+.gm-card:has(.gm-card-collapse):focus-within .gm-card-meta .gm-card-time {
+  display: none;
+}
+
+.gm-view button.gm-card-expand:hover,
+.gm-view button.gm-card-collapse:hover {
+  background: color-mix(in srgb, var(--gm-primary) 10%, transparent);
+  color: var(--gm-primary);
+}
+
+/* 内容超出一屏时，卡片底部的收起按钮让位给左下角悬浮按钮 */
+.gm-list.is-overflowing .gm-card-meta .gm-card-collapse {
+  display: none !important;
+}
+
+.gm-list.is-overflowing .gm-card:has(.gm-card-collapse):hover .gm-card-meta .gm-card-time,
+.gm-list.is-overflowing .gm-card:has(.gm-card-collapse):focus-within .gm-card-meta .gm-card-time {
+  display: inline;
+}
+
+.gm-card-expand-icon {
+  display: inline-flex;
+  align-items: center;
+}
+
+.gm-card-expand-icon svg {
+  width: 13px;
+  height: 13px;
+}
+
+.gm-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 24px;
+}
+
+.gm-card-meta {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--gm-faint);
+  font-size: 11px;
+}
+
+.gm-card-pin {
+  display: inline-flex;
+  color: var(--gm-yellow);
+}
+
+.gm-card-pin svg {
+  width: 12px;
+  height: 12px;
+}
+
+.gm-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.gm-card:hover .gm-card-actions,
+.gm-card:focus-within .gm-card-actions {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .gm-card-actions {
+    opacity: 0.8;
+  }
+}
+
+.gm-card-btn {
+  padding: 0;
+  height: 24px;
+  width: 24px;
+  background: transparent;
+  box-shadow: none;
+  border-radius: 6px;
+  color: var(--gm-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+.gm-card-btn svg {
+  width: 14px;
+  height: 14px;
+}
+
+.gm-card-btn:hover {
+  background: var(--gm-hover);
+  color: var(--gm-fg);
+}
+
+.gm-card-btn.is-active {
+  color: var(--gm-yellow);
+}
+
+.gm-card-btn.is-danger {
+  color: var(--gm-red);
+}
+
+.gm-card-btn.is-danger:hover {
+  background: color-mix(in srgb, var(--gm-red) 16%, transparent);
+  color: var(--gm-red);
+}
+
+.gm-card.is-editing {
+  padding: 10px 10px 8px;
+  gap: 0;
+  border-color: color-mix(in srgb, var(--gm-primary) 70%, transparent);
+  box-shadow: none;
+}
+
+.gm-card-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.gm-card-editor-input,
+.gm-view textarea.gm-card-editor-input:focus,
+.gm-view textarea.gm-card-editor-input:focus-visible {
+  width: 100%;
+  min-height: 46px;
+  max-height: 260px;
+  padding: 2px 2px 4px;
+  margin: 0;
+  resize: none;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  color: var(--gm-fg);
+  font-family: inherit;
+  font-size: 13.5px;
+  line-height: 1.62;
+  letter-spacing: 0.005em;
+}
+
+.gm-card-editor-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.gm-card-editor-btns {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.gm-view button.gm-edit-btn {
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 6px;
+  border: none;
+  box-shadow: none;
+  background: transparent;
+  color: var(--gm-muted);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+.gm-view button.gm-edit-btn:hover {
+  background: var(--gm-hover);
+  color: var(--gm-fg);
+}
+
+.gm-view button.gm-edit-btn.mod-accent {
+  background: var(--gm-primary);
+  color: var(--gm-on-primary);
+}
+
+.gm-view button.gm-edit-btn.mod-accent:hover {
+  background: var(--gm-primary-hover);
+  color: var(--gm-on-primary);
+}
+
+.gm-view button.gm-float-collapse {
+  position: absolute;
+  left: 14px;
+  bottom: 14px;
+  z-index: 30;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 30px;
+  padding: 0 11px 0 9px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--gm-border) 85%, transparent);
+  background: var(--gm-bg);
+  color: var(--gm-fg);
+  font-size: 12px;
+  font-weight: 500;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22);
+  cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+}
+
+.gm-view button.gm-float-collapse:hover {
+  background: var(--gm-card);
+  border-color: color-mix(in srgb, var(--gm-primary) 45%, transparent);
+  color: var(--gm-primary);
+}
+
+.gm-float-collapse-icon {
+  display: inline-flex;
+  align-items: center;
+}
+
+.gm-float-collapse-icon svg {
+  width: 13px;
+  height: 13px;
+}
+
+.gm-empty {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 24px 20px 88px;
+  gap: 2px;
+}
+
+.gm-empty-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--gm-card);
+  color: var(--gm-faint);
+  margin-bottom: 8px;
+}
+
+.gm-empty-icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.gm-empty-title {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--gm-muted);
+}
+
+.gm-empty-desc {
+  font-size: 11.5px;
+  color: var(--gm-faint);
+}
+
+/* ------------------------------------------------------------------ 确认弹窗 */
+.gm-modal.gm-confirm-modal {
+  width: 340px;
+  max-width: 90vw;
+  padding: 18px 18px 14px;
+  border-radius: 14px;
+}
+
+.gm-confirm-title {
+  margin: 0 0 8px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--gm-fg);
+}
+
+.gm-confirm-desc {
+  margin-bottom: 10px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--gm-muted);
+}
+
+.gm-confirm-quote {
+  margin-bottom: 14px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--gm-card);
+  color: var(--gm-faint);
+  font-size: 12.5px;
+  line-height: 1.5;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gm-confirm-btns {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.gm-modal.gm-confirm-modal .gm-confirm-btns button {
+  height: 30px;
+  padding: 0 14px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  font-weight: 500;
+  box-shadow: none;
+  cursor: pointer;
+}
+
+.gm-modal.gm-confirm-modal .gm-confirm-btns button.mod-warning {
+  background: var(--gm-red);
+  color: var(--gm-on-primary);
+  border: none;
+}
+
+.gm-modal.gm-confirm-modal .gm-confirm-btns button.mod-warning:hover {
+  filter: brightness(1.08);
+}
+
+/* ------------------------------------------------------------------ 搜索条 */
+.gm-searchbar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 2px 12px 2px;
+  padding: 0 8px;
+  height: 32px;
+  border: 1px solid color-mix(in srgb, var(--gm-border) 80%, transparent);
+  border-radius: 9px;
+  background: var(--gm-card);
+  transition: border-color 0.15s ease;
+}
+
+.gm-searchbar:focus-within {
+  border-color: color-mix(in srgb, var(--gm-primary) 42%, var(--gm-border));
+}
+
+.gm-search-icon {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  color: var(--gm-faint);
+}
+
+.gm-search-icon svg {
+  width: 14px;
+  height: 14px;
+}
+
+input.gm-search-input,
+input.gm-search-input:focus,
+input.gm-search-input:focus-visible {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  padding: 0 !important;
+  border: none !important;
+  border-radius: 0;
+  background: transparent !important;
+  box-shadow: none !important;
+  outline: none !important;
+  color: var(--gm-fg);
+  font-size: 12.5px;
+}
+
+input.gm-search-input::placeholder {
+  color: var(--gm-faint);
+}
+
+.gm-view button.gm-search-clear {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: none;
+  box-shadow: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--gm-muted);
+  cursor: pointer;
+}
+
+.gm-view button.gm-search-clear:hover {
+  background: var(--gm-hover);
+  color: var(--gm-fg);
+}
+
+.gm-search-clear svg {
+  width: 13px;
+  height: 13px;
+}
+
+/* ------------------------------------------------------------------ 全局速记弹窗 */
+.gm-modal.gm-quick-modal {
+  width: 480px;
+  max-width: 92vw;
+  padding: 16px 16px 12px;
+  border-radius: 16px;
+}
+
+.gm-quick-editor {
+  margin-top: 6px;
+}
+
+.gm-modal.gm-quick-modal textarea.gm-quick-input {
+  width: 100%;
+  min-height: 72px;
+  max-height: 260px;
+  height: 72px;
+  resize: none;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.gm-modal.gm-quick-modal .gm-quick-editor .gm-editor-backdrop {
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.gm-quick-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.gm-modal.gm-quick-modal .gm-format-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--gm-faint);
+  cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+.gm-modal.gm-quick-modal .gm-format-btn:hover {
+  background: var(--gm-hover);
+  color: var(--gm-fg);
+}
+
+.gm-modal.gm-quick-modal .gm-capture-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: 999px;
+  flex: 0 0 auto;
+  background: transparent;
+  color: var(--gm-faint);
+  border: none;
+  box-shadow: none;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, transform 0.15s ease;
+}
+
+.gm-modal.gm-quick-modal .gm-capture-btn svg {
+  width: 15px;
+  height: 15px;
+}
+
+.gm-modal.gm-quick-modal .gm-capture-btn:hover {
+  background: var(--gm-hover);
+  color: var(--gm-muted);
+}
+
+.gm-modal.gm-quick-modal .gm-capture-btn.has-value {
+  background: var(--gm-primary);
+  color: var(--gm-on-primary);
+}
+
+.gm-modal.gm-quick-modal .gm-capture-btn.has-value:hover {
+  background: var(--gm-primary-hover);
+  color: var(--gm-on-primary);
+  transform: translateY(-1px);
+}
+
+/* ------------------------------------------------------------------ 快捷键 */
+.gm-modal.gm-shortcuts-modal {
+  width: 420px;
+  max-width: 92vw;
+  padding: 18px;
+  border-radius: 16px;
+}
+
+.gm-shortcuts {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-height: 62vh;
+  overflow-y: auto;
+}
+
+.gm-shortcuts-group {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.gm-shortcuts-group-title {
+  margin-bottom: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--gm-faint);
+}
+
+.gm-shortcut-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 30px;
+  padding: 3px 0;
+}
+
+.gm-shortcut-label {
+  font-size: 12.5px;
+  line-height: 1.35;
+  color: var(--gm-fg);
+}
+
+.gm-shortcut-keys {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: 0 0 auto;
+}
+
+.gm-shortcut-keys .gm-kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border: 1px solid color-mix(in srgb, var(--gm-border) 95%, transparent);
+  border-bottom-color: color-mix(in srgb, var(--gm-faint) 65%, transparent);
+  border-radius: 5px;
+  background: var(--gm-card);
+  color: var(--gm-muted);
+  font-family: var(--gm-font);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1;
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.15);
+}
+
+.gm-shortcut-unset {
+  font-size: 11px;
+  color: var(--gm-faint);
+}
+
+.gm-shortcuts-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid color-mix(in srgb, var(--gm-border) 65%, transparent);
+}
+
+.gm-shortcuts-tip {
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--gm-faint);
+}
+
+.gm-modal.gm-shortcuts-modal .gm-shortcuts-btn {
+  flex: 0 0 auto;
+  height: 30px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 8px;
+  background: var(--gm-primary);
+  color: var(--gm-on-primary);
+  font-size: 12px;
+  font-weight: 500;
+  box-shadow: none;
+  cursor: pointer;
+}
+
+.gm-modal.gm-shortcuts-modal .gm-shortcuts-btn:hover {
+  background: var(--gm-primary-hover);
+}
+
+.gm-settings-heading {
+  margin: 24px 0 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--gm-fg);
+}
+
+.gm-settings-shortcuts {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 12px;
+  padding: 10px 14px;
+  border: 1px solid color-mix(in srgb, var(--gm-border) 70%, transparent);
+  border-radius: 10px;
+  background: var(--gm-card);
+}
+
+/* ------------------------------------------------------------------ 设置页：文件夹选择 */
+input.gm-folder-input {
+  cursor: pointer;
+  caret-color: transparent;
+}
+
+.gm-folder-suggestion {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.gm-folder-suggestion-icon {
+  display: inline-flex;
+  align-items: center;
+  color: var(--gm-faint);
+}
+
+.gm-folder-suggestion-icon svg {
+  width: 14px;
+  height: 14px;
+}
+
+
+/* 标签联想 */
+.gm-tag-pop {
+  position: fixed;
+  z-index: 10000;
+  display: none;
+  flex-direction: column;
+  gap: 1px;
+  padding: 4px;
+  background: var(--gm-bg);
+  border: 1px solid color-mix(in srgb, var(--gm-border) 75%, transparent);
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+}
+
+.gm-tag-pop-item {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  color: var(--gm-fg);
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gm-tag-pop-item.is-active,
+.gm-tag-pop-item:hover {
+  background: var(--gm-hover);
+}
+
+.gm-tag-pop-hash {
+  color: var(--gm-primary);
+}
+
+.gm-tag-pop-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gm-link-pop .gm-tag-pop-item {
+  gap: 6px;
+}
+
+.gm-link-pop .gm-link-pop-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 14px;
+  height: 14px;
+  color: var(--gm-muted);
+}
+
+.gm-link-pop .gm-link-pop-icon svg {
+  width: 13px;
+  height: 13px;
+}
+
+
+/* 编辑工具栏 */
+.gm-format-bar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-right: auto;
+}
+
+.gm-view button.gm-format-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--gm-faint);
+  cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+.gm-view button.gm-format-btn:hover {
+  background: var(--gm-hover);
+  color: var(--gm-fg);
+}
+
+.gm-format-btn svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* 正文轻量 Markdown 渲染 */
+.gm-card-text .gm-md-line {
+  min-height: 1.62em;
+}
+
+.gm-card-text .gm-md-list-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.gm-card-text .gm-md-marker {
+  flex: 0 0 auto;
+  min-width: 13px;
+  color: var(--gm-muted);
+  user-select: none;
+}
+
+.gm-card-text .gm-md-li-content {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.gm-card-text .gm-md-task-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.gm-card-text button.gm-md-task-box {
+  appearance: none;
+  -webkit-appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 14px;
+  height: 14px;
+  min-width: 0;
+  min-height: 0;
+  margin: 3px 0 0 1px;
+  padding: 0;
+  border: 1.2px solid var(--gm-faint);
+  border-radius: 4px;
+  background: transparent;
+  background-image: none;
+  box-shadow: none;
+  color: transparent;
+  cursor: pointer;
+  position: relative;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+
+.gm-card-text button.gm-md-task-box:hover {
+  border-color: var(--gm-primary);
+}
+
+.gm-card-text button.gm-md-task-box:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--gm-primary) 55%, transparent);
+  outline-offset: 1px;
+}
+
+.gm-card-text button.gm-md-task-box.is-checked {
+  background: var(--gm-primary);
+  border-color: var(--gm-primary);
+  color: var(--gm-on-primary);
+}
+
+.gm-card-text button.gm-md-task-box svg {
+  width: 10px;
+  height: 10px;
+  stroke-width: 2.6;
+}
+
+.gm-card-text button.gm-md-task-box:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.gm-card-text .gm-md-task-item.is-checked .gm-md-li-content {
+  color: var(--gm-faint);
+}
+
+.gm-card-text strong {
+  font-weight: 650;
+  color: var(--gm-fg);
+}
+
+
+/* 输入框标签高亮底层 */
+.gm-editor-wrap {
+  position: relative;
+  width: 100%;
+}
+
+.gm-editor-wrap > textarea {
+  position: relative;
+  z-index: 1;
+  display: block;
+  color: transparent !important;
+  -webkit-text-fill-color: transparent;
+  caret-color: var(--gm-fg);
+  scrollbar-width: none;
+}
+
+.gm-editor-wrap > textarea::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+.gm-editor-wrap > textarea.gm-capture-input::placeholder {
+  color: var(--gm-faint) !important;
+  -webkit-text-fill-color: var(--gm-faint);
+  opacity: 1;
+}
+
+.gm-editor-wrap > textarea,
+.gm-editor-backdrop {
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  word-break: break-word;
+}
+
+.gm-editor-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  box-sizing: border-box;
+  color: var(--gm-fg);
+  font-family: var(--gm-font);
+  font-size: 13.5px;
+  line-height: 1.55;
+  padding: 2px 0;
+}
+
+.gm-capture .gm-editor-backdrop {
+  font-family: var(--gm-font);
+  line-height: 1.55;
+  padding: 2px 0;
+}
+
+.gm-card-editor .gm-editor-backdrop {
+  font-family: inherit;
+  line-height: 1.62;
+  letter-spacing: 0.005em;
+  padding: 2px 2px 4px;
+}
+
+.gm-editor-tag {
+  color: var(--gm-primary);
+  background: color-mix(in srgb, var(--gm-primary) 15%, transparent);
+  border-radius: 4px;
+  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--gm-primary) 15%, transparent);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+.gm-editor-list-mark {
+  color: var(--gm-primary);
+  opacity: 0.88;
+}
+
+.gm-editor-task-mark {
+  color: var(--gm-muted);
+  text-shadow: 0 0 0.3px currentColor;
+}
+
+.gm-editor-task-mark.is-checked {
+  color: var(--gm-primary);
+}
+
+.gm-editor-wikilink {
+  color: var(--gm-primary);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--gm-primary) 42%, transparent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+}
+
+.gm-editor-bold {
+  color: var(--gm-fg);
+  text-shadow: 0 0 0.35px currentColor;
+}
+
+
+/* 分享图片弹窗 */
+.gm-modal.gm-share-modal {
+  width: 468px;
+  max-width: 92vw;
+  padding: 18px;
+  border-radius: 18px;
+}
+
+.gm-share-head {
+  margin-bottom: 12px;
+}
+
+.gm-share-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--gm-fg);
+}
+
+.gm-share-templates {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.gm-modal.gm-share-modal .gm-share-tpl {
+  flex: 1 1 0;
+  width: auto;
+  min-width: 0;
+  height: auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 6px;
+  padding: 7px 6px 6px;
+  line-height: 1;
+  border-radius: 12px;
+  border: 1px solid var(--gm-border);
+  background: var(--gm-card);
+  box-shadow: none;
+  cursor: pointer;
+}
+
+.gm-modal.gm-share-modal .gm-share-tpl:hover {
+  background: var(--gm-hover);
+}
+
+.gm-modal.gm-share-modal .gm-share-tpl.is-active {
+  border-color: var(--gm-primary);
+  background: color-mix(in srgb, var(--gm-primary) 9%, var(--gm-card));
+}
+
+.gm-modal.gm-share-modal .gm-share-tpl-swatch {
+  display: block;
+  position: relative;
+  width: 100%;
+  height: 36px;
+  border-radius: 7px;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  overflow: hidden;
+}
+
+.gm-modal.gm-share-modal .gm-share-tpl-dot {
+  display: block;
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+
+.gm-modal.gm-share-modal .gm-share-tpl-name {
+  display: block;
+  text-align: center;
+  font-size: 11.5px;
+  font-weight: 400;
+  color: var(--gm-muted);
+}
+
+.gm-modal.gm-share-modal .gm-share-tpl.is-active .gm-share-tpl-name {
+  color: var(--gm-fg);
+  font-weight: 500;
+}
+
+.gm-share-preview {
+  max-height: 62vh;
+  overflow-y: auto;
+  border-radius: 16px;
+  background: transparent;
+}
+
+.gm-share-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 16px;
+}
+
+.gm-share-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.gm-modal.gm-share-modal .gm-share-btn {
+  height: 32px;
+  padding: 0 16px;
+  border: none;
+  border-radius: 8px;
+  box-shadow: none;
+  background: var(--gm-card);
+  color: var(--gm-fg);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.gm-modal.gm-share-modal .gm-share-btn:hover {
+  background: var(--gm-hover);
+}
+
+.gm-modal.gm-share-modal .gm-share-btn.mod-accent {
+  background: var(--gm-primary);
+  color: var(--gm-on-primary);
+}
+
+.gm-modal.gm-share-modal .gm-share-btn.mod-accent:hover {
+  background: var(--gm-primary-hover);
+}
+
+</style>
+</head>
+<body>
+<div id="app" class="gm-view"></div>
+<script>
+window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><path d=\"M21 9a2.4 2.4 0 0 0-.706-1.706l-3.588-3.588A2.4 2.4 0 0 0 15 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2z\" /><path d=\"M15 3v5a1 1 0 0 0 1 1h5\" /></svg>", "search": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><path d=\"m21 21-4.34-4.34\" /><circle cx=\"11\" cy=\"11\" r=\"8\" /></svg>", "archive": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><rect width=\"20\" height=\"5\" x=\"2\" y=\"3\" rx=\"1\" /><path d=\"M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8\" /><path d=\"M10 12h4\" /></svg>", "arrow-left": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><path d=\"m12 19-7-7 7-7\" /><path d=\"M19 12H5\" /></svg>", "more-horizontal": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><circle cx=\"12\" cy=\"12\" r=\"1\" /><circle cx=\"19\" cy=\"12\" r=\"1\" /><circle cx=\"5\" cy=\"12\" r=\"1\" /></svg>", "check": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><path d=\"M20 6 9 17l-5-5\" /></svg>", "chevrons-down": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><path d=\"m7 6 5 5 5-5\" /><path d=\"m7 13 5 5 5-5\" /></svg>", "chevrons-up": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><path d=\"m17 11-5-5-5 5\" /><path d=\"m17 18-5-5-5 5\" /></svg>", "keyboard": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><path d=\"M10 8h.01\" /><path d=\"M12 12h.01\" /><path d=\"M14 8h.01\" /><path d=\"M16 12h.01\" /><path d=\"M18 8h.01\" /><path d=\"M6 8h.01\" /><path d=\"M7 16h10\" /><path d=\"M8 12h.01\" /><rect width=\"20\" height=\"16\" x=\"2\" y=\"4\" rx=\"2\" /></svg>", "refresh-cw": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><path d=\"M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8\" /><path d=\"M21 3v5h-5\" /><path d=\"M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16\" /><path d=\"M8 16H3v5\" /></svg>", "x": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><path d=\"M18 6 6 18\" /><path d=\"m6 6 12 12\" /></svg>", "arrow-up": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><path d=\"m5 12 7-7 7 7\" /><path d=\"M12 19V5\" /></svg>", "hash": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><line x1=\"4\" x2=\"20\" y1=\"9\" y2=\"9\" /><line x1=\"4\" x2=\"20\" y1=\"15\" y2=\"15\" /><line x1=\"10\" x2=\"8\" y1=\"3\" y2=\"21\" /><line x1=\"16\" x2=\"14\" y1=\"3\" y2=\"21\" /></svg>", "bold": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><path d=\"M6 12h9a4 4 0 0 1 0 8H7a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h7a4 4 0 0 1 0 8\" /></svg>", "list": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><path d=\"M3 5h.01\" /><path d=\"M3 12h.01\" /><path d=\"M3 19h.01\" /><path d=\"M8 5h13\" /><path d=\"M8 12h13\" /><path d=\"M8 19h13\" /></svg>", "list-ordered": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><path d=\"M11 5h10\" /><path d=\"M11 12h10\" /><path d=\"M11 19h10\" /><path d=\"M4 4h1v5\" /><path d=\"M4 9h2\" /><path d=\"M6.5 20H3.4c0-1 2.6-1.925 2.6-3.5a1.5 1.5 0 0 0-2.6-1.02\" /></svg>", "square-check": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\" /><path d=\"m16 9-5.5 5.5L8 12\" /></svg>", "pin": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><path d=\"M12 17v5\" /><path d=\"M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z\" /></svg>", "pin-off": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><path d=\"M12 17v5\" /><path d=\"M15 9.34V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H7.89\" /><path d=\"m2 2 20 20\" /><path d=\"M9 9v1.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h11\" /></svg>", "share-2": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><circle cx=\"18\" cy=\"5\" r=\"3\" /><circle cx=\"6\" cy=\"12\" r=\"3\" /><circle cx=\"18\" cy=\"19\" r=\"3\" /><line x1=\"8.59\" x2=\"15.42\" y1=\"13.51\" y2=\"17.49\" /><line x1=\"15.41\" x2=\"8.59\" y1=\"6.51\" y2=\"10.49\" /></svg>", "trash-2": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><path d=\"M10 11v6\" /><path d=\"M14 11v6\" /><path d=\"M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6\" /><path d=\"M3 6h18\" /><path d=\"M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2\" /></svg>", "chevron-down": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><path d=\"m6 9 6 6 6-6\" /></svg>", "chevron-up": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><path d=\"m18 15-6-6-6 6\" /></svg>", "rotate-ccw": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\" /><path d=\"M3 3v5h5\" /></svg>"};
+/* Jot Memos for Mira — main page script */
+(function () {
+  "use strict";
+
+  /* ------------------------------------------------------------------ 基础工具 */
+
+  const KEY_PREFIX = "jot-memos:";
+  const KEYS = {
+    memo: KEY_PREFIX + "memo:",
+    settings: KEY_PREFIX + "settings",
+    draft: KEY_PREFIX + "draft",
+  };
+  const MEMO_TAG_RE = /#([^\s#]+)/g;
+  let UI_LANG = "zh";
+
+  function systemLocale() {
+    return (typeof navigator !== "undefined" && (navigator.language || navigator.userLanguage)) || "";
+  }
+
+  function isChineseLocale(locale) {
+    return /^zh/i.test(String(locale || "").trim());
+  }
+
+  function resolveLanguage(pref, locale) {
+    if (pref === "zh" || pref === "en") return pref;
+    const loc = locale || systemLocale() || "zh";
+    return isChineseLocale(loc) ? "zh" : "en";
+  }
+
+  function applyUiLanguage(pref) {
+    UI_LANG = resolveLanguage(pref, systemLocale());
+    return UI_LANG;
+  }
+
+  function t(zh, en) {
+    return UI_LANG === "en" ? en : zh;
+  }
+
+  function toast(text) {
+    try {
+      if (window.space && space.ui && typeof space.ui.toast === "function") {
+        space.ui.toast(String(text || ""));
+        return;
+      }
+    } catch (e) {
+      /* 忽略 */
+    }
+  }
+
+  const SHARE_TEMPLATE_LABELS = {
+    paper: ["纸白", "Paper"],
+    warm: ["暖纸", "Warm Paper"],
+    dark: ["墨黑", "Ink Dark"],
+    mint: ["青笺", "Mint Note"],
+  };
+
+  function shareTemplateName(tpl) {
+    const pair = SHARE_TEMPLATE_LABELS[tpl && tpl.id];
+    return pair ? t(pair[0], pair[1]) : (tpl && tpl.name) || "";
+  }
+
+  const DEFAULT_SETTINGS = {
+    defaultFullText: false,
+    shareTemplate: "paper",
+    language: "auto",
+  };
+
+  /* ------------------------------------------------------------------ DOM 小垫片 */
+
+  function makeEl(tag, o) {
+    const node = document.createElement(tag);
+    o = o || {};
+    if (o.cls) node.className = o.cls;
+    if (o.text != null) node.textContent = String(o.text);
+    if (o.attr) {
+      for (const k in o.attr) {
+        if (o.attr[k] == null) continue;
+        node.setAttribute(k, String(o.attr[k]));
+      }
+    }
+    return node;
+  }
+
+  HTMLElement.prototype.createEl = function (tag, o) {
+    const node = makeEl(tag, o);
+    this.appendChild(node);
+    return node;
+  };
+  HTMLElement.prototype.createDiv = function (o) {
+    return this.createEl("div", o);
+  };
+  HTMLElement.prototype.createSpan = function (o) {
+    return this.createEl("span", o);
+  };
+  HTMLElement.prototype.empty = function () {
+    while (this.firstChild) this.removeChild(this.firstChild);
+  };
+  HTMLElement.prototype.setText = function (v) {
+    this.textContent = String(v == null ? "" : v);
+  };
+  HTMLElement.prototype.setAttr = function (k, v) {
+    if (v == null) this.removeAttribute(k);
+    else this.setAttribute(k, String(v));
+  };
+  HTMLElement.prototype.addClass = function (c) {
+    this.classList.add(c);
+  };
+
+  function setIcon(el, name) {
+    if (!el) return;
+    const svg = (window.__GM_ICONS__ && window.__GM_ICONS__[name]) || "";
+    el.innerHTML = svg;
+  }
+
+  /* ------------------------------------------------------------------ 小记工具 */
+
+  function extractMemoTags(body) {
+    const tags = new Set();
+    const src = String(body || "");
+    MEMO_TAG_RE.lastIndex = 0;
+    let m;
+    while ((m = MEMO_TAG_RE.exec(src)) !== null) {
+      const clean = m[1].replace(/[，。,.!?！？；;：:、）)】\]]+$/g, "");
+      if (!clean || /^\d+$/.test(clean)) continue;
+      tags.add(clean);
+    }
+    return Array.from(tags);
+  }
+
+  function memoSlug(text) {
+    const s = (text || "")
+      .replace(MEMO_TAG_RE, " ")
+      .replace(/[\\/:*?"<>|#^\[\]]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim()
+      .replace(/^\.+|\.+$/g, "")
+      .slice(0, 16)
+      .trim();
+    return s || "memo";
+  }
+
+  function pad2(n) {
+    return String(n).padStart(2, "0");
+  }
+
+  function memoStamp(d) {
+    return (
+      d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate()) +
+      "-" + pad2(d.getHours()) + pad2(d.getMinutes()) + pad2(d.getSeconds())
+    );
+  }
+
+  function fmtMemoTime(ms) {
+    const d = new Date(ms);
+    if (isNaN(d.getTime())) return "";
+    return pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()) + " " + pad2(d.getHours()) + ":" + pad2(d.getMinutes());
+  }
+
+  /* ------------------------------------------------------------------ 存储 */
+
+  async function storageGetJSON(key) {
+    try {
+      const v = await space.storage.get(key);
+      if (v == null) return null;
+      if (typeof v === "string") {
+        try { return JSON.parse(v); } catch (e) { return null; }
+      }
+      return v;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  async function storageGetText(key) {
+    try {
+      const v = await space.storage.get(key);
+      if (v == null) return "";
+      if (typeof v === "string") return v;
+      return String(v);
+    } catch (e) {
+      return "";
+    }
+  }
+
+  async function storageSet(key, value) {
+    try {
+      await space.storage.set(key, value);
+      return true;
+    } catch (e) {
+      toast(t("保存失败：", "Save failed: ") + ((e && e.message) || e));
+      return false;
+    }
+  }
+
+  async function storageRemove(key) {
+    try {
+      await space.storage.remove(key);
+      return true;
+    } catch (e) {
+      toast(t("删除失败：", "Delete failed: ") + ((e && e.message) || e));
+      return false;
+    }
+  }
+
+  function normalizeMemo(raw) {
+    if (!raw || typeof raw !== "object") return null;
+    const body = String(raw.body == null ? "" : raw.body);
+    const createdMs = typeof raw.createdMs === "number" && isFinite(raw.createdMs) ? raw.createdMs : Date.parse(raw.created || "") || 0;
+    return {
+      id: String(raw.id || memoStamp(new Date(createdMs || Date.now())) + "-" + Math.random().toString(36).slice(2, 8)),
+      createdMs,
+      body,
+      tags: extractMemoTags(body),
+      pinned: raw.pinned === true,
+      archived: raw.archived === true,
+    };
+  }
+
+  /* ------------------------------------------------------------------ 分享图片 */
+
+  const SHARE_TEMPLATES = [
+    {
+      id: "paper",
+      name: "纸白",
+      swatch: ["#FFFFFF", "#F4F1EA"],
+      swatchAccent: "#E36D32",
+      render: {
+        bg: ["#FFFFFF", "#F8F6F0"],
+        text: "#242321",
+        muted: "#99948B",
+        accent: "#E36D32",
+        tagBg: "rgba(227,109,50,0.12)",
+        tagText: "#C95C25",
+        divider: "#ECE9E2",
+        font: '-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif',
+      },
+    },
+    {
+      id: "warm",
+      name: "暖纸",
+      swatch: ["#FCF6EA", "#F0DFC5"],
+      swatchAccent: "#B45B32",
+      render: {
+        bg: ["#FCF6EA", "#F4E6D0"],
+        text: "#3D2F25",
+        muted: "#A18C77",
+        accent: "#B45B32",
+        tagBg: "rgba(180,91,50,0.13)",
+        tagText: "#9E4A25",
+        divider: "#E7D8C1",
+        font: '"Songti SC", "STSong", "Noto Serif SC", "SimSun", Georgia, serif',
+      },
+    },
+    {
+      id: "dark",
+      name: "墨黑",
+      swatch: ["#232832", "#121419"],
+      swatchAccent: "#F0A35C",
+      render: {
+        bg: ["#20242C", "#111318"],
+        text: "#F1EEE8",
+        muted: "#8D929D",
+        accent: "#F0A35C",
+        tagBg: "rgba(240,163,92,0.16)",
+        tagText: "#F5B77C",
+        divider: "#2C313B",
+        font: '-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif',
+      },
+    },
+    {
+      id: "mint",
+      name: "青笺",
+      swatch: ["#FBFDFC", "#DDECE4"],
+      swatchAccent: "#2F7D6E",
+      render: {
+        bg: ["#FBFDFC", "#E8F2ED"],
+        text: "#203530",
+        muted: "#7F9990",
+        accent: "#2F7D6E",
+        tagBg: "rgba(47,125,110,0.12)",
+        tagText: "#276B5E",
+        divider: "#DCEAE4",
+        font: '-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif',
+      },
+    },
+  ];
+
+  function shareRoundRect(ctx, x, y, w, h, r) {
+    const rad = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + rad, y);
+    ctx.arcTo(x + w, y, x + w, y + h, rad);
+    ctx.arcTo(x + w, y + h, x, y + h, rad);
+    ctx.arcTo(x, y + h, x, y, rad);
+    ctx.arcTo(x, y, x + w, y, rad);
+    ctx.closePath();
+  }
+
+  function parseShareInlineRuns(text) {
+    const runs = [];
+    const str = text || "";
+    const re = /\*\*([^*\n]+)\*\*|#([^\s#]+)/g;
+    let last = 0;
+    let m;
+    while ((m = re.exec(str)) !== null) {
+      if (m.index > last) runs.push({ style: "normal", text: str.slice(last, m.index) });
+      if (m[1] != null) {
+        runs.push({ style: "bold", text: m[1] });
+      } else {
+        const clean = m[2].replace(/[，。,.!?！？；;：:、）)】\]]+$/g, "");
+        if (clean) runs.push({ style: "tag", text: "#" + clean });
+        if (clean && m[2].length > clean.length) {
+          runs.push({ style: "normal", text: m[2].slice(clean.length) });
+        }
+      }
+      last = m.index + m[0].length;
+    }
+    if (last < str.length) runs.push({ style: "normal", text: str.slice(last) });
+    return runs;
+  }
+
+  function layoutShareLines(ctx, body, maxWidth, tpl, fontSize, lineHeight) {
+    const tagFontSize = Math.round(fontSize * 0.92);
+    const normalFont = `400 ${fontSize}px ${tpl.font}`;
+    const boldFont = `700 ${fontSize}px ${tpl.font}`;
+    const tagFont = `500 ${tagFontSize}px ${tpl.font}`;
+    const measure = (font, text) => {
+      ctx.font = font;
+      return ctx.measureText(text).width;
+    };
+    const tokenize = (text) => text.match(/\s+|[\u4e00-\u9fff]|[^\s\u4e00-\u9fff]+/g) || [];
+
+    const lines = [];
+    const rawLines = String(body || "").replace(/\r\n/g, "\n").split("\n");
+    for (const rawLine of rawLines) {
+      if (!rawLine.trim()) {
+        lines.push({ type: "blank", height: 24 });
+        continue;
+      }
+      const lm = rawLine.match(/^(\s*)([-*+]|\d+\.)\s+(.*)$/);
+      const indent = lm ? 46 : 0;
+      const marker = lm ? (/^\d+\.$/.test(lm[2]) ? lm[2] : "•") : "";
+      const content = lm ? lm[3] : rawLine;
+      const runs = parseShareInlineRuns(content);
+
+      let current = [];
+      let x = indent;
+      let hasText = false;
+      let firstLine = true;
+      const pushCurrent = () => {
+        lines.push({
+          type: "line",
+          indent,
+          marker: firstLine ? marker : "",
+          runs: current,
+          height: lineHeight,
+        });
+        current = [];
+        x = indent;
+        hasText = false;
+        firstLine = false;
+      };
+
+      for (const run of runs) {
+        if (run.style === "tag") {
+          const pad = 10;
+          const w = measure(tagFont, run.text) + pad * 2;
+          if (x + w > maxWidth && hasText) pushCurrent();
+          current.push({ style: "tag", text: run.text, x, width: w, font: tagFont, textX: x + pad });
+          x += w;
+          hasText = true;
+          continue;
+        }
+        const font = run.style === "bold" ? boldFont : normalFont;
+        const style = run.style;
+        for (const token of tokenize(run.text)) {
+          let tw = measure(font, token);
+          if (tw > maxWidth && Array.from(token).length > 1) {
+            for (const ch of Array.from(token)) {
+              const cw = measure(font, ch);
+              const closingCh = /^[，。！？；：、）)\]】》”’.,!?;:…]$/.test(ch);
+              if (x + cw > maxWidth && hasText && !closingCh) pushCurrent();
+              if (/^\s$/.test(ch) && !hasText) continue;
+              current.push({ style, text: ch, x, width: cw, font });
+              x += cw;
+              hasText = true;
+            }
+            continue;
+          }
+          if (/^\s+$/.test(token)) {
+            if (!hasText) continue;
+            if (x + tw > maxWidth) {
+              pushCurrent();
+              continue;
+            }
+            current.push({ style, text: token, x, width: tw, font });
+            x += tw;
+            continue;
+          }
+          const closingToken = /^[，。！？；：、）)\]】》”’.,!?;:…]+$/.test(token);
+          if (x + tw > maxWidth && hasText && !closingToken) pushCurrent();
+          current.push({ style, text: token, x, width: tw, font });
+          x += tw;
+          hasText = true;
+        }
+      }
+      if (current.length) {
+        lines.push({ type: "line", indent, marker: firstLine ? marker : "", runs: current, height: lineHeight });
+      } else if (firstLine && marker) {
+        lines.push({ type: "line", indent, marker, runs: [], height: lineHeight });
+      }
+    }
+    return lines;
+  }
+
+  function renderMemoShareCanvas(memo, templateId) {
+    const tpl = SHARE_TEMPLATES.find((x) => x.id === templateId) || SHARE_TEMPLATES[0];
+    const c = tpl.render;
+    const W = 1080;
+    const contentX = 96;
+    const contentWidth = W - contentX * 2;
+    const headerY = 112;
+    const contentTop = 236;
+    const footerDividerOffset = 132;
+    const footerTextOffset = 78;
+    const footerGap = 44;
+    const footerSpace = footerDividerOffset + footerGap;
+    const fontSize = 40;
+    const lineHeight = 68;
+
+    const measureCanvas = document.createElement("canvas");
+    const mctx = measureCanvas.getContext("2d");
+    const allLines = layoutShareLines(mctx, memo.body || "", contentWidth, c, fontSize, lineHeight);
+    const totalContentHeight = allLines.reduce((sum, l) => sum + l.height, 0);
+    const desiredHeight = contentTop + totalContentHeight + footerSpace;
+    const H = Math.max(1080, Math.min(4800, desiredHeight));
+
+    const canvas = document.createElement("canvas");
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext("2d");
+
+    const bg = ctx.createLinearGradient(0, 0, W, H);
+    bg.addColorStop(0, c.bg[0]);
+    bg.addColorStop(1, c.bg[1]);
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+    if (tpl.id === "dark") {
+      const glow = ctx.createRadialGradient(W - 80, 60, 10, W - 80, 60, 620);
+      glow.addColorStop(0, "rgba(240,163,92,0.13)");
+      glow.addColorStop(1, "rgba(240,163,92,0)");
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    ctx.fillStyle = c.accent;
+    ctx.beginPath();
+    ctx.arc(contentX + 7, headerY + 1, 6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.textBaseline = "middle";
+    ctx.textAlign = "left";
+    ctx.font = `600 26px ${c.font}`;
+    ctx.fillStyle = c.text;
+    ctx.fillText(t("小记", "Jot Memos"), contentX + 26, headerY);
+
+    const date = new Date(memo.createdMs || Date.now());
+    const validDate = !isNaN(date.getTime());
+    const dateText = validDate
+      ? date.getFullYear() + "." + pad2(date.getMonth() + 1) + "." + pad2(date.getDate())
+      : "";
+    ctx.textAlign = "right";
+    ctx.font = `400 24px ${c.font}`;
+    ctx.fillStyle = c.muted;
+    ctx.fillText(dateText, contentX + contentWidth, headerY);
+
+    const footerLineY = H - footerDividerOffset;
+    const maxContentHeight = footerLineY - footerGap - contentTop;
+    const drawLines = [];
+    let usedHeight = 0;
+    for (const line of allLines) {
+      if (usedHeight + line.height > maxContentHeight) break;
+      drawLines.push(line);
+      usedHeight += line.height;
+    }
+    const truncated = drawLines.length < allLines.length;
+
+    let y = contentTop;
+    for (const line of drawLines) {
+      if (line.type === "blank") {
+        y += line.height;
+        continue;
+      }
+      const mid = y + line.height / 2;
+      if (line.marker) {
+        ctx.font = `600 36px ${c.font}`;
+        ctx.fillStyle = c.accent;
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+        ctx.fillText(line.marker, contentX, mid);
+      }
+      for (const run of line.runs) {
+        if (run.style === "tag") {
+          const tagH = Math.round(fontSize * 0.92) + 18;
+          shareRoundRect(ctx, contentX + run.x, mid - tagH / 2, run.width, tagH, 12);
+          ctx.fillStyle = c.tagBg;
+          ctx.fill();
+          ctx.font = run.font;
+          ctx.fillStyle = c.tagText;
+          ctx.textAlign = "left";
+          ctx.textBaseline = "middle";
+          ctx.fillText(run.text, contentX + run.textX, mid + 1);
+        } else {
+          ctx.font = run.font;
+          ctx.fillStyle = c.text;
+          ctx.textAlign = "left";
+          ctx.textBaseline = "middle";
+          ctx.fillText(run.text, contentX + run.x, mid);
+        }
+      }
+      y += line.height;
+    }
+    if (truncated && drawLines.length) {
+      const lastMid = y - lineHeight / 2;
+      ctx.font = `600 36px ${c.font}`;
+      ctx.fillStyle = c.muted;
+      ctx.textAlign = "right";
+      ctx.textBaseline = "middle";
+      ctx.fillText("…", contentX + contentWidth, lastMid);
+    }
+
+    ctx.strokeStyle = c.divider;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(contentX, footerLineY);
+    ctx.lineTo(contentX + contentWidth, footerLineY);
+    ctx.stroke();
+
+    const footerY = H - footerTextOffset;
+    const timeText = validDate
+      ? date.getFullYear() + "." + pad2(date.getMonth() + 1) + "." + pad2(date.getDate()) +
+        " " + pad2(date.getHours()) + ":" + pad2(date.getMinutes())
+      : "";
+    ctx.font = `400 22px ${c.font}`;
+    ctx.fillStyle = c.muted;
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.fillText(timeText, contentX, footerY);
+    ctx.textAlign = "right";
+    ctx.font = `500 20px ${c.font}`;
+    ctx.fillText(t("小记", "Jot Memos"), contentX + contentWidth, footerY);
+
+    return canvas;
+  }
+
+  /* ------------------------------------------------------------------ 弹窗 */
+
+  function openModal(cls, opts) {
+    opts = opts || {};
+    const backdrop = makeEl("div", { cls: "gm-modal-backdrop" });
+    const box = makeEl("div", { cls: "gm-modal " + cls });
+    backdrop.appendChild(box);
+    document.body.appendChild(backdrop);
+    let closed = false;
+    const onKey = (evt) => {
+      if (evt.key === "Escape") {
+        evt.preventDefault();
+        evt.stopPropagation();
+        api.close();
+      }
+    };
+    window.addEventListener("keydown", onKey, true);
+    const api = {
+      backdrop,
+      box,
+      close: function () {
+        if (closed) return;
+        closed = true;
+        window.removeEventListener("keydown", onKey, true);
+        backdrop.remove();
+        if (opts.onClose) {
+          try { opts.onClose(); } catch (e) { /* 忽略 */ }
+        }
+      },
+    };
+    if (opts.dismissOnBackdrop !== false) {
+      backdrop.addEventListener("mousedown", function (evt) {
+        if (evt.target === backdrop) api.close();
+      });
+    }
+    return api;
+  }
+
+  /* ------------------------------------------------------------------ 主页面 */
+
+  class MemosApp {
+    constructor() {
+      this.memos = [];
+      this.settings = Object.assign({}, DEFAULT_SETTINGS);
+      this.showArchived = false;
+      this.activeTag = null;
+      this.expandedId = null;
+      this.expandAll = false;
+      this.collapsedIds = new Set();
+      this._anyCardExpanded = false;
+      this._listOverflow = false;
+      this._editingCard = false;
+      this.searchOpen = false;
+      this.searchQuery = "";
+      this._draftTimer = 0;
+      this._activeEdit = null;
+      this._startingEdit = false;
+      this._lastLang = "";
+    }
+
+    async init() {
+      await this.loadSettings();
+      applyUiLanguage(this.settings.language);
+      this._lastLang = UI_LANG;
+      this.buildUi();
+      await this.refresh();
+      window.addEventListener("focus", () => this.syncExternal());
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) this.syncExternal();
+      });
+      try {
+        if (space.storage && typeof space.storage.watch === "function") {
+          space.storage.watch(() => this.syncExternal());
+        }
+      } catch (e) { /* 旧版宿主没有 storage.watch */ }
+    }
+
+    async loadSettings() {
+      const data = await storageGetJSON(KEYS.settings);
+      this.settings = Object.assign({}, DEFAULT_SETTINGS, data && typeof data === "object" ? data : {});
+      if (!["auto", "zh", "en"].includes(this.settings.language)) this.settings.language = "auto";
+      if (!SHARE_TEMPLATES.some((x) => x.id === this.settings.shareTemplate)) this.settings.shareTemplate = "paper";
+      this.settings.defaultFullText = !!this.settings.defaultFullText;
+    }
+
+    async saveSettings() {
+      await storageSet(KEYS.settings, {
+        defaultFullText: !!this.settings.defaultFullText,
+        shareTemplate: this.settings.shareTemplate,
+        language: this.settings.language,
+      });
+    }
+
+    async syncExternal() {
+      if (this._editingCard) return;
+      await this.loadSettings();
+      applyUiLanguage(this.settings.language);
+      if (UI_LANG !== this._lastLang) {
+        this._lastLang = UI_LANG;
+        await this.rebuildUi();
+        return;
+      }
+      await this.refresh();
+    }
+
+    /* ---------------- 数据 ---------------- */
+
+    async loadMemos() {
+      let keys = [];
+      try {
+        keys = (await space.storage.keys()) || [];
+      } catch (e) {
+        toast(t("读取小记失败：", "Failed to read memos: ") + ((e && e.message) || e));
+        return [];
+      }
+      const memoKeys = keys.filter((k) => typeof k === "string" && k.indexOf(KEYS.memo) === 0);
+      const values = await Promise.all(
+        memoKeys.map(async (k) => {
+          try {
+            const v = await space.storage.get(k);
+            const raw = typeof v === "string" ? JSON.parse(v) : v;
+            if (!raw || typeof raw !== "object") return null;
+            const memo = normalizeMemo(raw);
+            if (!memo.id || k !== KEYS.memo + memo.id) {
+              if (memo) memo.id = k.slice(KEYS.memo.length);
+            }
+            return memo;
+          } catch (e) {
+            return null;
+          }
+        })
+      );
+      return values.filter(Boolean);
+    }
+
+    async createMemo(text) {
+      const body = String(text || "").trim();
+      if (!body) return null;
+      const now = new Date();
+      const id = memoStamp(now) + "-" + Math.random().toString(36).slice(2, 8);
+      const memo = { id, createdMs: now.getTime(), body, pinned: false, archived: false };
+      const ok = await storageSet(KEYS.memo + id, memo);
+      return ok ? memo : null;
+    }
+
+    async updateMemo(memo, patch) {
+      if (!memo || !memo.id) return false;
+      const next = Object.assign({}, memo, patch);
+      const payload = {
+        id: next.id,
+        createdMs: next.createdMs,
+        body: String(next.body == null ? "" : next.body),
+        pinned: next.pinned === true,
+        archived: next.archived === true,
+      };
+      return await storageSet(KEYS.memo + memo.id, payload);
+    }
+
+    async updateMemoBody(memo, body) {
+      return await this.updateMemo(memo, { body });
+    }
+
+    async toggleMemoPin(memo) {
+      return await this.updateMemo(memo, { pinned: !memo.pinned });
+    }
+
+    async toggleMemoArchive(memo) {
+      return await this.updateMemo(memo, { archived: !memo.archived });
+    }
+
+    async deleteMemo(memo) {
+      if (!memo || !memo.id) return false;
+      const ok = await storageRemove(KEYS.memo + memo.id);
+      if (ok) toast(t("小记已删除", "Memo deleted"));
+      return ok;
+    }
+
+    async toggleMemoTask(memo, lineIndex, checked) {
+      if (!memo) return false;
+      const lines = String(memo.body || "").replace(/\r\n/g, "\n").split("\n");
+      const line = lines[lineIndex];
+      if (typeof line !== "string") return false;
+      const re = /^(\s*)([-*+])(\s+)\[[ xX]\]/;
+      if (!re.test(line)) return false;
+      lines[lineIndex] = line.replace(re, function (m, indent, marker, space) {
+        return indent + marker + space + (checked ? "[x]" : "[ ]");
+      });
+      return await this.updateMemoBody(memo, lines.join("\n"));
+    }
+
+    setDraft(text) {
+      const val = text || "";
+      if ((this.settings.captureDraft || "") === val) return;
+      if (this._draftTimer) window.clearTimeout(this._draftTimer);
+      this._draftTimer = window.setTimeout(() => {
+        this._draftTimer = 0;
+        space.storage.set(KEYS.draft, val).catch(() => {});
+      }, 300);
+    }
+
+    clearDraft() {
+      if (this._draftTimer) {
+        window.clearTimeout(this._draftTimer);
+        this._draftTimer = 0;
+      }
+      space.storage.set(KEYS.draft, "").catch(() => {});
+    }
+
+    async readDraft() {
+      return await storageGetText(KEYS.draft);
+    }
+
+    /* ---------------- 界面构建 ---------------- */
+
+    async rebuildUi() {
+      if (this._activeEdit && typeof this._activeEdit.finish === "function") {
+        try { await this._activeEdit.finish(); } catch (e) { /* 忽略 */ }
+      }
+      if (this.outsideHandler) {
+        document.removeEventListener("mousedown", this.outsideHandler);
+        this.outsideHandler = null;
+      }
+      if (this.tagMenuEl) {
+        this.tagMenuEl.remove();
+        this.tagMenuEl = null;
+      }
+      for (const key of ["cleanupCaptureHighlight", "cleanupCaptureTags", "cleanupCaptureShortcut"]) {
+        if (typeof this[key] === "function") {
+          try { this[key](); } catch (e) { /* 忽略 */ }
+        }
+        this[key] = null;
+      }
+      this.searchOpen = false;
+      this.searchQuery = "";
+      this._activeEdit = null;
+      this._editingCard = false;
+      await this.buildUi();
+      await this.refresh();
+    }
+
+    async buildUi() {
+      const root = document.getElementById("app");
+      root.empty();
+      root.addClass("gm-view");
+      try {
+        if (space.ui && typeof space.ui.title === "function") space.ui.title(t("小记", "Jot Memos"));
+      } catch (e) { /* 忽略 */ }
+      document.title = t("小记", "Jot Memos");
+
+      const header = root.createDiv({ cls: "gm-header" });
+      const titleWrap = header.createDiv({ cls: "gm-title-wrap" });
+      const iconEl = titleWrap.createSpan({ cls: "gm-title-icon" });
+      setIcon(iconEl, "sticky-note");
+      this.titleEl = titleWrap.createDiv({ cls: "gm-title", text: t("小记", "Jot Memos") });
+      this.countEl = titleWrap.createSpan({ cls: "gm-count", text: t("0 条", "0 memos") });
+
+      const actions = header.createDiv({ cls: "gm-actions" });
+      this.searchBtn = actions.createEl("button", {
+        cls: "gm-icon-btn",
+        attr: { type: "button", "aria-label": t("搜索小记", "Search memos") },
+      });
+      setIcon(this.searchBtn, "search");
+      this.searchBtn.addEventListener("click", (evt) => {
+        evt.preventDefault();
+        evt.stopPropagation();
+        if (this.searchOpen) this.closeSearch();
+        else this.openSearch();
+      });
+      this.archiveBtn = actions.createEl("button", {
+        cls: "gm-icon-btn",
+        attr: { type: "button", "aria-label": t("查看归档", "View archive") },
+      });
+      this.archiveIconEl = this.archiveBtn.createSpan({ cls: "gm-action-icon" });
+      setIcon(this.archiveIconEl, "archive");
+      this.archiveBtn.addEventListener("click", (evt) => {
+        evt.preventDefault();
+        evt.stopPropagation();
+        this.showArchived = !this.showArchived;
+        this.activeTag = null;
+        this.render();
+      });
+      this.moreBtn = this.addIconBtn(actions, "more-horizontal", t("更多", "More"), (evt) => this.toggleMoreMenu(evt));
+
+      this.moreMenuEl = actions.createDiv({ cls: "gm-more-menu" });
+      this.makeMoreItem(this.moreMenuEl, "refresh-cw", t("刷新", "Refresh"), () => {
+        this.closeMoreMenu();
+        this.refresh();
+      });
+      this.moreMenuEl.createDiv({ cls: "gm-more-sep" });
+      this.defaultCollapseItem = this.makeMoreItem(this.moreMenuEl, "chevrons-down", t("默认收起", "Collapsed by default"), () => {
+        this.setDefaultFullText(false);
+      });
+      this.defaultFullItem = this.makeMoreItem(this.moreMenuEl, "chevrons-up", t("默认全文", "Full text by default"), () => {
+        this.setDefaultFullText(true);
+      });
+      for (const item of [this.defaultCollapseItem, this.defaultFullItem]) {
+        const check = item.createSpan({ cls: "gm-more-check" });
+        setIcon(check, "check");
+      }
+      this.moreMenuEl.createDiv({ cls: "gm-more-sep" });
+      this.makeMoreItem(this.moreMenuEl, "keyboard", t("快捷键", "Shortcuts"), () => {
+        this.closeMoreMenu();
+        this.openShortcuts();
+      });
+
+      this.outsideHandler = (evt) => {
+        if (this.moreMenuEl && this.moreBtn && !this.moreMenuEl.contains(evt.target) && !this.moreBtn.contains(evt.target)) {
+          this.closeMoreMenu();
+        }
+        if (
+          this.tagMenuEl &&
+          this.tagMenuEl.classList.contains("is-open") &&
+          !this.tagMenuEl.contains(evt.target) &&
+          !(this.tagMoreBtnEl && this.tagMoreBtnEl.contains(evt.target))
+        ) {
+          this.closeTagMenu();
+        }
+      };
+      document.addEventListener("mousedown", this.outsideHandler);
+
+      // 速记区
+      this.captureEl = root.createDiv({ cls: "gm-capture" });
+      const captureWrap = this.captureEl.createDiv({ cls: "gm-editor-wrap" });
+      this.captureInput = captureWrap.createEl("textarea", {
+        cls: "gm-capture-input",
+        attr: { rows: "1", placeholder: t("记点什么…", "Jot something…"), "aria-label": t("小记内容", "Memo content") },
+      });
+      this.captureBackdrop = captureWrap.createDiv({ cls: "gm-editor-backdrop", attr: { "aria-hidden": "true" } });
+      this.cleanupCaptureHighlight = this.bindEditorHighlight(this.captureInput, this.captureBackdrop);
+      this.cleanupCaptureTags = this.bindTagAutocomplete(this.captureInput);
+      this.cleanupCaptureShortcut = this.bindEditorShortcut(this.captureInput);
+      const captureFoot = this.captureEl.createDiv({ cls: "gm-capture-foot" });
+      this.makeFormatBar(captureFoot, this.captureInput);
+      this.saveBtn = captureFoot.createEl("button", {
+        cls: "gm-capture-btn",
+        attr: { type: "button", "aria-label": t("记下", "Save") },
+      });
+      setIcon(this.saveBtn, "arrow-up");
+      this.saveBtn.addEventListener("click", () => this.submitMemo());
+      this.captureInput.addEventListener("input", () => {
+        this.autoGrow();
+        this.updateSaveBtn();
+        this.setDraft(this.captureInput.value);
+      });
+      this.captureInput.addEventListener("keydown", (evt) => {
+        if (this.handleEditorShortcut(evt, this.captureInput)) return;
+        if (evt.key === "Enter" && !evt.shiftKey && !evt.isComposing && evt.keyCode !== 229) {
+          evt.preventDefault();
+          this.submitMemo();
+        }
+      });
+
+      // 搜索条
+      this.searchBarEl = root.createDiv({ cls: "gm-searchbar" });
+      this.searchBarEl.style.display = "none";
+      const searchIco = this.searchBarEl.createSpan({ cls: "gm-search-icon" });
+      setIcon(searchIco, "search");
+      this.searchInput = this.searchBarEl.createEl("input", {
+        cls: "gm-search-input",
+        attr: { type: "text", placeholder: t("搜索小记", "Search memos"), "aria-label": t("搜索小记", "Search memos") },
+      });
+      this.searchClearBtn = this.searchBarEl.createEl("button", {
+        cls: "gm-search-clear",
+        attr: { type: "button", "aria-label": t("清空搜索", "Clear search") },
+      });
+      setIcon(this.searchClearBtn, "x");
+      this.searchClearBtn.style.display = "none";
+      this.searchInput.addEventListener("input", () => {
+        this.searchQuery = this.searchInput.value;
+        this.syncSearchClear();
+        this.rerenderKeepScroll();
+      });
+      this.searchInput.addEventListener("keydown", (evt) => {
+        if (evt.key === "Escape") {
+          evt.preventDefault();
+          evt.stopPropagation();
+          this.closeSearch();
+        }
+      });
+      this.searchClearBtn.addEventListener("click", (evt) => {
+        evt.preventDefault();
+        evt.stopPropagation();
+        this.searchInput.value = "";
+        this.searchQuery = "";
+        this.syncSearchClear();
+        this.rerenderKeepScroll();
+        try { this.searchInput.focus(); } catch (e) { /* 忽略 */ }
+      });
+
+      this.tagBarEl = root.createDiv({ cls: "gm-tagbar" });
+      this.tagMenuEl = document.body.createDiv({ cls: "gm-tag-menu" });
+      this.listEl = root.createDiv({ cls: "gm-list" });
+
+      this.floatCollapseBtn = root.createEl("button", {
+        cls: "gm-float-collapse",
+        attr: { type: "button", "aria-label": t("收起全文", "Collapse full text") },
+      });
+      const floatIco = this.floatCollapseBtn.createSpan({ cls: "gm-float-collapse-icon" });
+      setIcon(floatIco, "chevron-up");
+      this.floatCollapseBtn.createSpan({ text: t("收起", "Collapse") });
+      this.floatCollapseBtn.addEventListener("click", (evt) => {
+        evt.preventDefault();
+        evt.stopPropagation();
+        this.collapseExpanded();
+      });
+      this.floatCollapseBtn.style.display = "none";
+
+      this.expandAll = !!this.settings.defaultFullText;
+
+      const draft = await this.readDraft();
+      if (draft) {
+        this.captureInput.value = draft;
+        this.autoGrow();
+        if (this.captureBackdrop) this.renderEditorHighlight(this.captureInput, this.captureBackdrop);
+      }
+      this.updateSaveBtn();
+    }
+
+    addIconBtn(parent, icon, label, onClick) {
+      const btn = parent.createEl("button", {
+        cls: "gm-icon-btn",
+        attr: { "aria-label": label, type: "button" },
+      });
+      setIcon(btn, icon);
+      btn.addEventListener("click", (evt) => {
+        evt.preventDefault();
+        evt.stopPropagation();
+        onClick(evt);
+      });
+      return btn;
+    }
+
+    makeMoreItem(parent, icon, label, onClick) {
+      const btn = parent.createEl("button", { cls: "gm-more-item", attr: { type: "button" } });
+      const ico = btn.createSpan({ cls: "gm-more-item-icon" });
+      setIcon(ico, icon);
+      btn.createSpan({ cls: "gm-more-item-label", text: label });
+      btn.addEventListener("click", (evt) => {
+        evt.preventDefault();
+        evt.stopPropagation();
+        onClick();
+      });
+      return btn;
+    }
+
+    toggleMoreMenu(evt) {
+      if (evt) evt.stopPropagation();
+      if (!this.moreMenuEl) return;
+      this.closeTagMenu();
+      this.moreMenuEl.classList.toggle("is-open");
+    }
+
+    closeMoreMenu() {
+      if (this.moreMenuEl) this.moreMenuEl.classList.remove("is-open");
+    }
+
+    closeTagMenu() {
+      if (this.tagMenuEl) this.tagMenuEl.classList.remove("is-open");
+    }
+
+    openTagMenu() {
+      if (!this.tagMenuEl) return;
+      this.closeMoreMenu();
+      const el = this.tagMenuEl;
+      el.empty();
+      const entries = Array.from((this._tagCounts || new Map()).entries()).sort(
+        (a, b) => b[1] - a[1] || a[0].localeCompare(b[0])
+      );
+      for (const [tag, count] of entries) {
+        const item = el.createEl("button", {
+          cls: "gm-tag-menu-item" + (this.activeTag === tag ? " is-active" : ""),
+          attr: { type: "button" },
+        });
+        item.createSpan({ cls: "gm-tag-menu-label", text: "#" + tag });
+        item.createSpan({ cls: "gm-tag-menu-count", text: String(count) });
+        item.addEventListener("click", (evt) => {
+          evt.preventDefault();
+          evt.stopPropagation();
+          this.activeTag = tag;
+          this.closeTagMenu();
+          this._revealActiveTag = true;
+          this.render();
+        });
+      }
+      el.classList.add("is-open");
+      const btn = this.tagMoreBtnEl;
+      if (btn) {
+        const rect = btn.getBoundingClientRect();
+        const width = 220;
+        el.style.width = width + "px";
+        el.style.left = Math.max(8, Math.min(rect.right - width, window.innerWidth - width - 8)) + "px";
+        const maxH = Math.min(260, window.innerHeight - 16);
+        el.style.maxHeight = maxH + "px";
+        el.style.top = Math.min(rect.bottom + 4, window.innerHeight - maxH - 8) + "px";
+      }
+    }
+
+    toggleTagMenu() {
+      if (this.tagMenuEl && this.tagMenuEl.classList.contains("is-open")) this.closeTagMenu();
+      else this.openTagMenu();
+    }
+
+    focusInput() {
+      if (this.captureInput && !this.showArchived) {
+        try { this.captureInput.focus(); } catch (e) { /* 忽略 */ }
+      }
+    }
+
+    syncSearchClear() {
+      if (!this.searchClearBtn) return;
+      this.searchClearBtn.style.display = this.searchQuery ? "" : "none";
+    }
+
+    openSearch() {
+      if (!this.searchBarEl || !this.searchInput) return;
+      this.closeMoreMenu();
+      this.closeTagMenu();
+      this.searchOpen = true;
+      this.searchBarEl.style.display = "";
+      if (this.searchBtn) this.searchBtn.classList.add("is-active");
+      try {
+        this.searchInput.focus();
+        this.searchInput.select();
+      } catch (e) { /* 忽略 */ }
+    }
+
+    closeSearch() {
+      if (this.searchInput) this.searchInput.value = "";
+      this.searchQuery = "";
+      this.searchOpen = false;
+      if (this.searchBarEl) this.searchBarEl.style.display = "none";
+      if (this.searchBtn) this.searchBtn.classList.remove("is-active");
+      this.syncSearchClear();
+      this.rerenderKeepScroll();
+      if (!this.showArchived) this.focusInput();
+    }
+
+    setCaptureValue(text, persist) {
+      if (!this.captureInput) return;
+      const val = text || "";
+      this.captureInput.value = val;
+      if (persist !== false) this.setDraft(val);
+      this.autoGrow();
+      this.updateSaveBtn();
+      if (this.captureBackdrop) this.renderEditorHighlight(this.captureInput, this.captureBackdrop);
+    }
+
+    autoGrow() {
+      if (!this.captureInput) return;
+      this.captureInput.style.height = "auto";
+      const h = Math.min(Math.max(this.captureInput.scrollHeight || 46, 46), 140);
+      this.captureInput.style.height = h + "px";
+    }
+
+    updateSaveBtn() {
+      if (!this.saveBtn || !this.captureInput) return;
+      const has = !!this.captureInput.value.trim();
+      this.saveBtn.classList.toggle("has-value", has);
+      this.saveBtn.setAttr("aria-label", has ? t("记下", "Save") : t("记下（先输入内容）", "Save (write something first)"));
+    }
+
+    replaceInputRange(input, start, end, text, selStart, selEnd) {
+      if (!input) return;
+      const val = input.value || "";
+      const expected = val.slice(0, start) + text + val.slice(end);
+      input.focus();
+      let usedNative = false;
+      let nativeInputSeen = false;
+      const markInput = () => {
+        nativeInputSeen = true;
+      };
+      input.addEventListener("input", markInput, true);
+      try {
+        input.setSelectionRange(start, end);
+        usedNative = document.execCommand("insertText", false, text);
+      } catch (e) {
+        usedNative = false;
+      }
+      input.removeEventListener("input", markInput, true);
+      const needsFallback = !usedNative || input.value !== expected;
+      if (needsFallback) {
+        input.value = expected;
+      }
+      const s = selStart == null ? start + text.length : selStart;
+      const e = selEnd == null ? s : selEnd;
+      try {
+        input.setSelectionRange(s, e);
+      } catch (e) { /* 忽略 */ }
+      if (!nativeInputSeen || needsFallback) {
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+      }
+    }
+
+    bindEditorShortcut(input) {
+      const onWinKeydown = (evt) => {
+        if (evt.target !== input) return;
+        const mod = evt.metaKey || evt.ctrlKey;
+        if (mod && !evt.altKey && !evt.shiftKey && String(evt.key).toLowerCase() === "b") {
+          evt.preventDefault();
+          evt.stopPropagation();
+          this.applyMemoFormat(input, "bold");
+        }
+      };
+      window.addEventListener("keydown", onWinKeydown, true);
+      return () => window.removeEventListener("keydown", onWinKeydown, true);
+    }
+
+    handleEditorShortcut(evt, input) {
+      if (!evt || !input) return false;
+      const mod = evt.metaKey || evt.ctrlKey;
+      if (mod && !evt.altKey && !evt.shiftKey && String(evt.key).toLowerCase() === "b") {
+        evt.preventDefault();
+        evt.stopPropagation();
+        this.applyMemoFormat(input, "bold");
+        return true;
+      }
+      if (evt.key === "Enter" && evt.shiftKey && !evt.isComposing && evt.keyCode !== 229) {
+        const val = input.value || "";
+        const start = input.selectionStart != null ? input.selectionStart : val.length;
+        const end = input.selectionEnd != null ? input.selectionEnd : start;
+        if (start !== end) return false;
+        const lineStart = val.lastIndexOf("\n", start - 1) + 1;
+        const nl = val.indexOf("\n", start);
+        const lineEnd = nl === -1 ? val.length : nl;
+        const line = val.slice(lineStart, lineEnd);
+        const taskMatch = line.match(/^(\s*)([-*+])\s+\[[ xX]\](\s*)(.*)$/);
+        if (taskMatch) {
+          const indent = taskMatch[1];
+          const marker = taskMatch[2];
+          const prefixLen = line.length - taskMatch[4].length;
+          if (start < lineStart + prefixLen) return false;
+          const before = val.slice(lineStart + prefixLen, start);
+          const after = val.slice(start, lineEnd);
+          evt.preventDefault();
+          evt.stopPropagation();
+          if (!before.trim() && !after.trim()) {
+            this.replaceInputRange(input, lineStart, start, "\n", lineStart + 1);
+            return true;
+          }
+          const ins = "\n" + indent + marker + " [ ] ";
+          this.replaceInputRange(input, start, start, ins, start + ins.length);
+          return true;
+        }
+        const m = line.match(/^(\s*)([-*+]|\d+\.)\s+(.*)$/);
+        if (!m) return false;
+        const indent = m[1];
+        const marker = m[2];
+        const prefixLen = indent.length + marker.length + 1;
+        if (start < lineStart + prefixLen) return false;
+        const before = val.slice(lineStart + prefixLen, start);
+        const after = val.slice(start, lineEnd);
+        evt.preventDefault();
+        evt.stopPropagation();
+        if (!before.trim() && !after.trim()) {
+          this.replaceInputRange(input, lineStart, start, "\n", lineStart + 1);
+          return true;
+        }
+        const nextMarker = /^\d+\.$/.test(marker) ? parseInt(marker, 10) + 1 + "." : marker;
+        const ins = "\n" + indent + nextMarker + " ";
+        this.replaceInputRange(input, start, start, ins, start + ins.length);
+        return true;
+      }
+      return false;
+    }
+
+    appendEditorTagHighlights(parent, src) {
+      MEMO_TAG_RE.lastIndex = 0;
+      let last = 0;
+      let m;
+      while ((m = MEMO_TAG_RE.exec(src)) !== null) {
+        const raw = m[0];
+        const clean = m[1].replace(/[，。,.!?！？；;：:、）)】\]]+$/g, "");
+        if (!clean) continue;
+        const start = m.index;
+        if (start > last) parent.appendChild(document.createTextNode(src.slice(last, start)));
+        parent.createSpan({ cls: "gm-editor-tag", text: "#" + clean });
+        const tagLen = 1 + clean.length;
+        if (raw.length > tagLen) parent.appendChild(document.createTextNode(raw.slice(tagLen)));
+        last = start + raw.length;
+      }
+      if (last < src.length) parent.appendChild(document.createTextNode(src.slice(last)));
+    }
+
+    appendEditorInline(parent, src) {
+      const str = src || "";
+      const re = /\*\*[^*\n]*\*\*|#[^\s#]+/g;
+      let last = 0;
+      let m;
+      while ((m = re.exec(str)) !== null) {
+        if (m.index > last) parent.appendChild(document.createTextNode(str.slice(last, m.index)));
+        const tok = m[0];
+        if (tok.length >= 4 && tok.startsWith("**") && tok.endsWith("**")) {
+          parent.createSpan({ cls: "gm-editor-md-mark", text: "**" });
+          const strong = parent.createSpan({ cls: "gm-editor-bold" });
+          this.appendEditorTagHighlights(strong, tok.slice(2, -2));
+          parent.createSpan({ cls: "gm-editor-md-mark", text: "**" });
+        } else {
+          const raw = tok;
+          const clean = raw.slice(1).replace(/[，。,.!?！？；;：:、）)】\]]+$/g, "");
+          if (clean) {
+            parent.createSpan({ cls: "gm-editor-tag", text: "#" + clean });
+            if (raw.length > 1 + clean.length) {
+              parent.appendChild(document.createTextNode(raw.slice(1 + clean.length)));
+            }
+          } else {
+            parent.appendChild(document.createTextNode(raw));
+          }
+        }
+        last = m.index + tok.length;
+      }
+      if (last < str.length) parent.appendChild(document.createTextNode(str.slice(last)));
+    }
+
+    renderEditorHighlight(input, backdrop) {
+      if (!input || !backdrop) return;
+      backdrop.empty();
+      const text = input.value || "";
+      const lines = text.replace(/\r\n/g, "\n").split("\n");
+      for (let i = 0; i < lines.length; i++) {
+        if (i > 0) backdrop.appendChild(document.createTextNode("\n"));
+        const line = lines[i];
+        const tm = line.match(/^(\s*)([-*+])(\s+)(\[[ xX]\])(\s*)(.*)$/);
+        if (tm) {
+          if (tm[1]) backdrop.appendChild(document.createTextNode(tm[1]));
+          backdrop.createSpan({ cls: "gm-editor-list-mark", text: tm[2] });
+          backdrop.appendChild(document.createTextNode(tm[3]));
+          const checked = tm[4].toLowerCase() === "[x]";
+          backdrop.createSpan({
+            cls: "gm-editor-task-mark" + (checked ? " is-checked" : ""),
+            text: tm[4],
+          });
+          if (tm[5]) backdrop.appendChild(document.createTextNode(tm[5]));
+          this.appendEditorInline(backdrop, tm[6]);
+        } else {
+          const lm = line.match(/^(\s*)([-*+]|\d+\.)(\s+)/);
+          if (lm) {
+            if (lm[1]) backdrop.appendChild(document.createTextNode(lm[1]));
+            backdrop.createSpan({ cls: "gm-editor-list-mark", text: lm[2] });
+            backdrop.appendChild(document.createTextNode(lm[3]));
+            this.appendEditorInline(backdrop, line.slice(lm[0].length));
+          } else {
+            this.appendEditorInline(backdrop, line);
+          }
+        }
+      }
+      backdrop.appendChild(document.createTextNode("\u200b"));
+      backdrop.scrollTop = input.scrollTop;
+      backdrop.scrollLeft = input.scrollLeft;
+    }
+
+    bindEditorHighlight(input, backdrop) {
+      const sync = () => this.renderEditorHighlight(input, backdrop);
+      const syncScroll = () => {
+        backdrop.scrollTop = input.scrollTop;
+        backdrop.scrollLeft = input.scrollLeft;
+      };
+      input.addEventListener("input", sync);
+      input.addEventListener("scroll", syncScroll);
+      sync();
+      return () => {
+        input.removeEventListener("input", sync);
+        input.removeEventListener("scroll", syncScroll);
+      };
+    }
+
+    makeFormatBar(parent, input) {
+      const bar = parent.createDiv({ cls: "gm-format-bar" });
+      const defs = [
+        ["hash", t("添加标签", "Add tag"), "tag"],
+        ["bold", t("加粗", "Bold"), "bold"],
+        ["list", t("无序列表", "Bullet list"), "ul"],
+        ["list-ordered", t("有序列表", "Numbered list"), "ol"],
+        ["square-check", t("任务勾选", "Task checkbox"), "task"],
+      ];
+      for (const [icon, label, kind] of defs) {
+        const btn = bar.createEl("button", {
+          cls: "gm-format-btn",
+          attr: { type: "button", "aria-label": label, title: label },
+        });
+        setIcon(btn, icon);
+        btn.addEventListener("click", (evt) => {
+          evt.preventDefault();
+          evt.stopPropagation();
+          this.applyMemoFormat(input, kind);
+        });
+      }
+      return bar;
+    }
+
+    applyMemoFormat(input, kind) {
+      if (!input) return;
+      const val = input.value || "";
+      const start = input.selectionStart != null ? input.selectionStart : val.length;
+      const end = input.selectionEnd != null ? input.selectionEnd : start;
+      const commitRange = (from, to, replacement, selStart, selEnd) => {
+        this.replaceInputRange(input, from, to, replacement, selStart, selEnd);
+      };
+
+      if (kind === "tag") {
+        const sel = val.slice(start, end);
+        if (sel && !/[\s#]/.test(sel)) {
+          const ins = "#" + sel + " ";
+          commitRange(start, end, ins, start + ins.length);
+          return;
+        }
+        const needSpace = start > 0 && !/[\s，。、；：！？,.;:!?]/.test(val[start - 1]);
+        const ins = (needSpace ? " " : "") + "#";
+        commitRange(start, end, ins, start + ins.length);
+        return;
+      }
+
+      if (kind === "bold") {
+        if (end > start) {
+          const sel = val.slice(start, end);
+          const before = val.slice(0, start);
+          const after = val.slice(end);
+          if (before.endsWith("**") && after.startsWith("**")) {
+            commitRange(start - 2, end + 2, sel, start - 2, end - 2);
+            return;
+          }
+          if (sel.startsWith("**") && sel.endsWith("**") && sel.length >= 4) {
+            const inner = sel.slice(2, -2);
+            commitRange(start, end, inner, start, start + inner.length);
+            return;
+          }
+          commitRange(start, end, "**" + sel + "**", start + 2, end + 2);
+          return;
+        }
+        commitRange(start, end, "****", start + 2, start + 2);
+        return;
+      }
+
+      if (kind === "task") {
+        const lineStart = val.lastIndexOf("\n", start - 1) + 1;
+        const nl = val.indexOf("\n", end);
+        const lineEnd = nl === -1 ? val.length : nl;
+        const block = val.slice(lineStart, lineEnd);
+        if (!block.trim()) {
+          const ins = "- [ ] ";
+          commitRange(lineStart, lineEnd, ins, lineStart + ins.length, lineStart + ins.length);
+          return;
+        }
+        const lines = block.split("\n");
+        const nonEmpty = lines.filter((l) => l.trim());
+        const isTask = /^\s*[-*+]\s+\[[ xX]\]\s+/;
+        const allTask = nonEmpty.length > 0 && nonEmpty.every((l) => isTask.test(l));
+        const nextLines = lines.map((l) => {
+          if (!l.trim()) return l;
+          const indent = (l.match(/^\s*/) || [""])[0];
+          const body = l.slice(indent.length).replace(/^(?:[-*+]\s+\[[ xX]\]\s+|[-*+]\s+|\d+\.\s+)/, "");
+          return allTask ? indent + body : indent + "- [ ] " + body;
+        });
+        const nextBlock = nextLines.join("\n");
+        const newEnd = lineStart + nextBlock.length;
+        commitRange(lineStart, lineEnd, nextBlock, newEnd, newEnd);
+        return;
+      }
+
+      if (kind === "ul" || kind === "ol") {
+        const lineStart = val.lastIndexOf("\n", start - 1) + 1;
+        const nl = val.indexOf("\n", end);
+        const lineEnd = nl === -1 ? val.length : nl;
+        const block = val.slice(lineStart, lineEnd);
+        const lines = block.split("\n");
+        const nonEmpty = lines.filter((l) => l.trim());
+        if (kind === "ul") {
+          const allUl = nonEmpty.length > 0 && nonEmpty.every((l) => /^\s*[-*+]\s+/.test(l));
+          const nextLines = lines.map((l) => {
+            if (!l.trim()) return l;
+            if (allUl) return l.replace(/^(\s*)[-*+]\s+/, "$1");
+            const indent = (l.match(/^\s*/) || [""])[0];
+            const body = l.slice(indent.length).replace(/^(?:\d+\.\s+|[-*+]\s+)/, "");
+            return indent + "- " + body;
+          });
+          const nextBlock = nextLines.join("\n");
+          const newEnd = lineStart + nextBlock.length;
+          commitRange(lineStart, lineEnd, nextBlock, newEnd, newEnd);
+          return;
+        }
+        const allOl = nonEmpty.length > 0 && nonEmpty.every((l) => /^\s*\d+\.\s+/.test(l));
+        let n = 1;
+        const nextLines = lines.map((l) => {
+          if (!l.trim()) return l;
+          if (allOl) return l.replace(/^(\s*)\d+\.\s+/, "$1");
+          const indent = (l.match(/^\s*/) || [""])[0];
+          const body = l.slice(indent.length).replace(/^(?:\d+\.\s+|[-*+]\s+)/, "");
+          return indent + n++ + ". " + body;
+        });
+        const nextBlock = nextLines.join("\n");
+        const newEnd = lineStart + nextBlock.length;
+        commitRange(lineStart, lineEnd, nextBlock, newEnd, newEnd);
+      }
+    }
+
+    getKnownTags() {
+      const counts = new Map();
+      for (const m of this.memos || []) {
+        for (const tag of m.tags || []) counts.set(tag, (counts.get(tag) || 0) + 1);
+      }
+      return Array.from(counts.keys()).sort(
+        (a, b) => (counts.get(b) - counts.get(a)) || a.localeCompare(b, "zh")
+      );
+    }
+
+    bindTagAutocomplete(input) {
+      let pop = null;
+      let matches = [];
+      let items = [];
+      let activeIndex = 0;
+      let tokenStart = 0;
+      let tokenEnd = 0;
+      let open = false;
+
+      const ensurePop = () => {
+        if (!pop) pop = document.body.createDiv({ cls: "gm-tag-pop" });
+        return pop;
+      };
+      const hide = () => {
+        open = false;
+        matches = [];
+        items = [];
+        if (pop) pop.style.display = "none";
+      };
+      const pick = (tag) => {
+        if (!tag) return;
+        const end = Math.max(tokenEnd, input.selectionEnd != null ? input.selectionEnd : tokenEnd);
+        const caret = tokenStart + 1 + tag.length + 1;
+        hide();
+        this.replaceInputRange(input, tokenStart, end, "#" + tag + " ", caret, caret);
+      };
+      const updateActive = () => {
+        items.forEach((it, i) => it.classList.toggle("is-active", i === activeIndex));
+      };
+      const getCaretPoint = (atPos) => {
+        const rect = input.getBoundingClientRect();
+        const cs = window.getComputedStyle(input);
+        const mirror = document.createElement("div");
+        for (const prop of [
+          "fontFamily", "fontSize", "fontWeight", "fontStyle", "lineHeight", "letterSpacing", "textAlign",
+          "paddingTop", "paddingRight", "paddingBottom", "paddingLeft",
+          "borderTopWidth", "borderRightWidth", "borderBottomWidth", "borderLeftWidth",
+          "boxSizing", "textTransform", "wordSpacing",
+        ]) {
+          mirror.style[prop] = cs[prop];
+        }
+        mirror.style.position = "fixed";
+        mirror.style.visibility = "hidden";
+        mirror.style.pointerEvents = "none";
+        mirror.style.left = rect.left + "px";
+        mirror.style.top = rect.top + "px";
+        mirror.style.width = rect.width + "px";
+        mirror.style.height = "auto";
+        mirror.style.whiteSpace = "pre-wrap";
+        mirror.style.overflowWrap = "break-word";
+        mirror.style.wordBreak = "break-word";
+        const pos = atPos != null ? atPos : input.selectionStart != null ? input.selectionStart : input.value.length;
+        mirror.textContent = input.value.slice(0, pos);
+        const marker = document.createElement("span");
+        marker.textContent = "\u200b";
+        mirror.appendChild(marker);
+        document.body.appendChild(mirror);
+        const mr = marker.getBoundingClientRect();
+        const caretLeft = mr.left - input.scrollLeft;
+        const caretTop = mr.top - input.scrollTop;
+        const caretBottom = caretTop + Math.max(mr.height, parseFloat(cs.lineHeight) || 18);
+        mirror.remove();
+        return { left: caretLeft, top: caretTop, bottom: caretBottom, rect };
+      };
+      const renderPop = () => {
+        if (!open || !matches.length) {
+          hide();
+          return;
+        }
+        const el = ensurePop();
+        el.empty();
+        items = [];
+        matches.forEach((tag, i) => {
+          const item = el.createDiv({ cls: "gm-tag-pop-item" + (i === activeIndex ? " is-active" : "") });
+          item.createSpan({ cls: "gm-tag-pop-hash", text: "#" });
+          item.createSpan({ cls: "gm-tag-pop-label", text: tag });
+          item.addEventListener("mousedown", (evt) => {
+            evt.preventDefault();
+            evt.stopPropagation();
+            pick(tag);
+          });
+          items.push(item);
+        });
+        el.style.display = "flex";
+        const pt = getCaretPoint(tokenStart);
+        const width = Math.min(Math.max(150, pt.rect.width), 240);
+        el.style.width = width + "px";
+        const left = Math.max(8, Math.min(pt.left - 2, window.innerWidth - width - 8));
+        el.style.left = left + "px";
+        const ph = el.offsetHeight || matches.length * 30 + 10;
+        let top = pt.bottom + 3;
+        if (top + ph > window.innerHeight - 8) top = Math.max(8, pt.top - ph - 3);
+        el.style.top = top + "px";
+      };
+      const update = () => {
+        if (input.disabled || input.readOnly) {
+          hide();
+          return;
+        }
+        const pos = input.selectionStart != null ? input.selectionStart : input.value.length;
+        const before = input.value.slice(0, pos);
+        const m = before.match(/(?:^|\s)#([^\s#]*)$/);
+        if (!m) {
+          hide();
+          return;
+        }
+        const q = m[1].toLowerCase();
+        const filtered = this.getKnownTags().filter((tag) => !q || tag.toLowerCase().includes(q));
+        filtered.sort((a, b) => {
+          const as = q && a.toLowerCase().startsWith(q) ? 0 : 1;
+          const bs = q && b.toLowerCase().startsWith(q) ? 0 : 1;
+          return as - bs;
+        });
+        matches = filtered.slice(0, 8);
+        if (!matches.length) {
+          hide();
+          return;
+        }
+        tokenStart = pos - m[1].length - 1;
+        tokenEnd = pos;
+        activeIndex = 0;
+        open = true;
+        renderPop();
+      };
+      const onKeydown = (evt) => {
+        if (!open || !matches.length) return;
+        if (evt.key === "ArrowDown") {
+          evt.preventDefault();
+          evt.stopImmediatePropagation();
+          activeIndex = (activeIndex + 1) % matches.length;
+          updateActive();
+        } else if (evt.key === "ArrowUp") {
+          evt.preventDefault();
+          evt.stopImmediatePropagation();
+          activeIndex = (activeIndex - 1 + matches.length) % matches.length;
+          updateActive();
+        } else if (evt.key === "Tab" || (evt.key === "Enter" && !evt.isComposing && evt.keyCode !== 229)) {
+          evt.preventDefault();
+          evt.stopImmediatePropagation();
+          pick(matches[activeIndex]);
+        } else if (evt.key === "Escape") {
+          evt.preventDefault();
+          evt.stopImmediatePropagation();
+          hide();
+        }
+      };
+      const onOutside = (evt) => {
+        if (!open) return;
+        if (evt.target === input || (pop && pop.contains(evt.target))) return;
+        hide();
+      };
+      const onBlur = () => {
+        window.setTimeout(() => {
+          if (open && document.activeElement !== input) hide();
+        }, 120);
+      };
+      const onWindowBlur = () => hide();
+      const onScroll = () => {
+        if (open && matches.length) renderPop();
+      };
+      input.addEventListener("keydown", onKeydown);
+      input.addEventListener("input", update);
+      input.addEventListener("click", update);
+      input.addEventListener("scroll", onScroll);
+      input.addEventListener("blur", onBlur);
+      document.addEventListener("mousedown", onOutside, true);
+      window.addEventListener("blur", onWindowBlur);
+
+      return () => {
+        hide();
+        input.removeEventListener("keydown", onKeydown);
+        input.removeEventListener("input", update);
+        input.removeEventListener("click", update);
+        input.removeEventListener("scroll", onScroll);
+        input.removeEventListener("blur", onBlur);
+        document.removeEventListener("mousedown", onOutside, true);
+        window.removeEventListener("blur", onWindowBlur);
+        if (pop) {
+          pop.remove();
+          pop = null;
+        }
+      };
+    }
+
+    async refresh() {
+      this.memos = await this.loadMemos();
+      if (this.expandedId && !this.memos.some((m) => m.id === this.expandedId)) this.expandedId = null;
+      this.render();
+    }
+
+    async submitMemo() {
+      const text = (this.captureInput.value || "").trim();
+      if (!text) return;
+      const memo = await this.createMemo(text);
+      if (memo) {
+        this.clearDraft();
+        this.setCaptureValue("", false);
+        await this.refresh();
+        this.focusInput();
+      }
+    }
+
+    async setDefaultFullText(on) {
+      this.closeMoreMenu();
+      const st = this.listEl ? this.listEl.scrollTop : 0;
+      this.expandAll = !!on;
+      this.expandedId = null;
+      this.collapsedIds.clear();
+      this.settings.defaultFullText = !!on;
+      await this.saveSettings();
+      this.render();
+      if (this.listEl) this.listEl.scrollTop = st;
+    }
+
+    render() {
+      const prevTagScrollLeft = this.tagScrollEl ? this.tagScrollEl.scrollLeft : 0;
+      const all = this.memos || [];
+      const pool = all.filter((m) => !!m.archived === this.showArchived);
+      const query = (this.searchQuery || "").trim().toLowerCase();
+      const tokens = query ? query.split(/\s+/).filter((tok) => tok && tok !== "#") : [];
+
+      const tagCounts = new Map();
+      for (const m of pool) {
+        for (const tag of m.tags || []) tagCounts.set(tag, (tagCounts.get(tag) || 0) + 1);
+      }
+      if (this.activeTag && !tagCounts.has(this.activeTag)) this.activeTag = null;
+      let filtered = this.activeTag ? pool.filter((m) => (m.tags || []).includes(this.activeTag)) : pool;
+      if (tokens.length) {
+        filtered = filtered.filter((m) => {
+          const body = (m.body || "").toLowerCase();
+          const tags = (m.tags || []).map((tag) => tag.toLowerCase());
+          return tokens.every((tok) => {
+            if (tok.startsWith("#")) {
+              const tag = tok.slice(1);
+              return !!tag && tags.includes(tag);
+            }
+            return body.includes(tok) || tags.some((tag) => tag.includes(tok));
+          });
+        });
+      }
+
+      const sorted = filtered.slice().sort((a, b) => {
+        const pa = a.pinned && !this.showArchived ? 1 : 0;
+        const pb = b.pinned && !this.showArchived ? 1 : 0;
+        if (pa !== pb) return pb - pa;
+        return (b.createdMs || 0) - (a.createdMs || 0);
+      });
+
+      if (this.defaultCollapseItem) this.defaultCollapseItem.classList.toggle("is-active", !this.expandAll);
+      if (this.defaultFullItem) this.defaultFullItem.classList.toggle("is-active", this.expandAll);
+
+      this.titleEl.setText(t("小记", "Jot Memos"));
+      const visibleCount = this.activeTag || tokens.length ? sorted.length : pool.length;
+      this.countEl.setText(t(visibleCount + " 条", visibleCount === 1 ? "1 memo" : visibleCount + " memos"));
+      this.archiveBtn.classList.toggle("is-active", this.showArchived);
+      this.archiveBtn.setAttr("aria-label", this.showArchived ? t("返回小记", "Back to memos") : t("查看归档", "View archive"));
+      setIcon(this.archiveIconEl, this.showArchived ? "arrow-left" : "archive");
+      this.captureEl.style.display = this.showArchived ? "none" : "";
+
+      // 标签栏
+      this.tagBarEl.empty();
+      this._tagCounts = tagCounts;
+      this.tagMoreBtnEl = null;
+      if (tagCounts.size > 0) {
+        this.tagBarEl.style.display = "";
+        this.tagBarEl.classList.remove("has-overflow");
+        const scroll = this.tagBarEl.createDiv({ cls: "gm-tag-scroll" });
+        this.tagScrollEl = scroll;
+        const chips = Array.from(tagCounts.entries()).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+        this.makeTagChip(scroll, t("全部", "All"), null, !this.activeTag);
+        for (const [tag, count] of chips) {
+          this.makeTagChip(scroll, "#" + tag, tag, this.activeTag === tag, count);
+        }
+        const moreBtn = this.tagBarEl.createEl("button", {
+          cls: "gm-tag-more is-hidden",
+          attr: { type: "button", "aria-label": t("全部标签", "All tags"), title: t("全部标签", "All tags") },
+        });
+        setIcon(moreBtn, "chevron-down");
+        moreBtn.addEventListener("click", (evt) => {
+          evt.preventDefault();
+          evt.stopPropagation();
+          this.toggleTagMenu();
+        });
+        this.tagMoreBtnEl = moreBtn;
+        scroll.scrollLeft = prevTagScrollLeft;
+        const updateOverflowUI = () => {
+          if (!this.tagScrollEl) return;
+          const overflowing = this.tagScrollEl.scrollWidth > this.tagScrollEl.clientWidth + 1;
+          this.tagBarEl.classList.toggle("has-overflow", overflowing);
+          moreBtn.classList.toggle("is-hidden", !overflowing);
+        };
+        scroll.addEventListener(
+          "wheel",
+          (evt) => {
+            if (scroll.scrollWidth <= scroll.clientWidth + 1) return;
+            if (Math.abs(evt.deltaY) > Math.abs(evt.deltaX)) {
+              evt.preventDefault();
+              scroll.scrollLeft += evt.deltaY;
+            }
+          },
+          { passive: false }
+        );
+        requestAnimationFrame(updateOverflowUI);
+        const revealActive = !!this._revealActiveTag;
+        this._revealActiveTag = false;
+        if (revealActive && this.activeTag) {
+          requestAnimationFrame(() => {
+            const activeChip = scroll.querySelector(".gm-tag-chip.is-active");
+            if (!activeChip) return;
+            const chipRect = activeChip.getBoundingClientRect();
+            const scrollRect = scroll.getBoundingClientRect();
+            const margin = 16;
+            if (chipRect.left < scrollRect.left + margin) {
+              scroll.scrollLeft = Math.max(0, scroll.scrollLeft - (scrollRect.left + margin - chipRect.left));
+            } else if (chipRect.right > scrollRect.right - margin) {
+              scroll.scrollLeft += chipRect.right - (scrollRect.right - margin);
+            }
+          });
+        }
+      } else {
+        this.tagBarEl.style.display = "none";
+        this.tagBarEl.classList.remove("has-overflow");
+        this.closeTagMenu();
+      }
+
+      // 列表
+      this.listEl.empty();
+      this._anyCardExpanded = false;
+      if (!sorted.length) {
+        this._listOverflow = false;
+        this.listEl.classList.remove("is-overflowing");
+        this.syncFloatVisibility();
+        const searching = tokens.length > 0;
+        const empty = this.listEl.createDiv({ cls: "gm-empty" });
+        const ico = empty.createDiv({ cls: "gm-empty-icon" });
+        setIcon(ico, searching ? "search" : this.showArchived ? "archive" : "sticky-note");
+        empty.createDiv({
+          cls: "gm-empty-title",
+          text: searching
+            ? this.showArchived
+              ? t("归档里没有匹配的小记", "No matching archived memos")
+              : t("没有找到匹配的小记", "No matching memos")
+            : this.showArchived
+            ? t("归档里还没有小记", "No archived memos yet")
+            : this.activeTag
+            ? t("这个标签下还没有小记", "No memos with this tag yet")
+            : t("还没有小记", "No memos yet"),
+        });
+        empty.createDiv({
+          cls: "gm-empty-desc",
+          text: searching
+            ? t("换个关键词，或清空搜索。", "Try another keyword, or clear the search.")
+            : this.showArchived
+            ? t("归档的小记会收在这里，随时可以还原。", "Archived memos live here and can be restored anytime.")
+            : t("上面写一句，回车就记下了。", "Write something above and press Enter to save it."),
+        });
+        return;
+      }
+
+      for (const m of sorted) this.renderCard(m);
+      this._listOverflow = this.listEl.scrollHeight > this.listEl.clientHeight + 4;
+      this.listEl.classList.toggle("is-overflowing", this._listOverflow);
+      this.syncFloatVisibility();
+    }
+
+    syncFloatVisibility() {
+      if (!this.floatCollapseBtn) return;
+      if (this._editingCard) {
+        this.floatCollapseBtn.style.display = "none";
+        return;
+      }
+      const show = !!this._anyCardExpanded && !!this._listOverflow;
+      this.floatCollapseBtn.style.display = show ? "" : "none";
+    }
+
+    findCardEl(id) {
+      if (!this.listEl || !id) return null;
+      const cards = this.listEl.querySelectorAll(".gm-card");
+      for (const c of cards) {
+        if (c.dataset && c.dataset.id === id) return c;
+      }
+      return null;
+    }
+
+    rerenderKeepScroll() {
+      const st = this.listEl ? this.listEl.scrollTop : 0;
+      this.render();
+      if (this.listEl) this.listEl.scrollTop = st;
+    }
+
+    expandCard(id) {
+      this.expandedId = id;
+      this.rerenderKeepScroll();
+    }
+
+    collapseSingleCard(id) {
+      if (!this.expandAll) return;
+      this.collapsedIds.add(id);
+      this.rerenderKeepScroll();
+    }
+
+    expandCollapsedCard(id) {
+      if (!this.expandAll) return;
+      this.collapsedIds.delete(id);
+      this.rerenderKeepScroll();
+    }
+
+    collapseExpanded() {
+      const targetId = this.expandedId;
+      const wasExpandAll = this.expandAll;
+      const st = this.listEl ? this.listEl.scrollTop : 0;
+      this.expandAll = false;
+      this.expandedId = null;
+      this.collapsedIds.clear();
+      if (wasExpandAll) {
+        this.settings.defaultFullText = false;
+        this.saveSettings();
+      }
+      this.render();
+      if (targetId) {
+        const card = this.findCardEl(targetId);
+        if (card) {
+          card.scrollIntoView({ block: "nearest" });
+          return;
+        }
+      }
+      if (this.listEl) this.listEl.scrollTop = st;
+    }
+
+    makeTagChip(parent, label, tag, active, count) {
+      const chip = parent.createEl("button", {
+        cls: "gm-tag-chip" + (active ? " is-active" : ""),
+        attr: { type: "button" },
+      });
+      chip.createSpan({ text: label });
+      if (typeof count === "number") chip.createSpan({ cls: "gm-tag-count", text: String(count) });
+      chip.addEventListener("click", () => {
+        this.activeTag = tag;
+        this._revealActiveTag = false;
+        this.render();
+      });
+    }
+
+    renderCard(m) {
+      const card = this.listEl.createDiv({
+        cls: "gm-card" + (m.pinned && !this.showArchived ? " is-pinned" : ""),
+      });
+      card.dataset.id = m.id || "";
+
+      const bodyEl = card.createDiv({ cls: "gm-card-text" });
+      this.renderTextWithTags(bodyEl, m.body, m);
+
+      const isLong = bodyEl.scrollHeight > 228;
+      const expanded = this.expandAll ? !this.collapsedIds.has(m.id) : this.expandedId === m.id;
+      if (isLong) {
+        card.classList.add(expanded ? "is-expanded" : "is-collapsed");
+        if (expanded) this._anyCardExpanded = true;
+      }
+
+      const foot = card.createDiv({ cls: "gm-card-foot" });
+      card.addEventListener("dblclick", (evt) => {
+        const target = evt.target;
+        if (target && target.closest && target.closest("button, a, input, textarea, .gm-inline-tag, .gm-card-editor")) return;
+        evt.preventDefault();
+        evt.stopPropagation();
+        this.startEditCard(card, m, bodyEl, foot);
+      });
+
+      const meta = foot.createDiv({ cls: "gm-card-meta" });
+      if (m.pinned && !this.showArchived) {
+        const pinIco = meta.createSpan({ cls: "gm-card-pin" });
+        setIcon(pinIco, "pin");
+      }
+      meta.createSpan({ cls: "gm-card-time", text: fmtMemoTime(m.createdMs) });
+
+      if (isLong) {
+        const toggleBtn = meta.createEl("button", {
+          cls: expanded ? "gm-card-collapse" : "gm-card-expand",
+          attr: { type: "button" },
+        });
+        const toggleIco = toggleBtn.createSpan({ cls: "gm-card-expand-icon" });
+        setIcon(toggleIco, expanded ? "chevron-up" : "chevron-down");
+        toggleBtn.createSpan({ text: expanded ? t("收起", "Collapse") : t("展开", "Expand") });
+        toggleBtn.addEventListener("click", (evt) => {
+          evt.preventDefault();
+          evt.stopPropagation();
+          if (this.expandAll) {
+            if (expanded) this.collapseSingleCard(m.id);
+            else this.expandCollapsedCard(m.id);
+          } else if (expanded) {
+            this.collapseExpanded();
+          } else {
+            this.expandCard(m.id);
+          }
+        });
+      }
+
+      const actions = foot.createDiv({ cls: "gm-card-actions" });
+
+      if (!this.showArchived) {
+        this.addCardBtn(actions, m.pinned ? "pin-off" : "pin", m.pinned ? t("取消置顶", "Unpin") : t("置顶", "Pin"), m.pinned, async () => {
+          await this.toggleMemoPin(m);
+          await this.refresh();
+        });
+      }
+      this.addCardBtn(
+        actions,
+        this.showArchived ? "rotate-ccw" : "archive",
+        this.showArchived ? t("取消归档", "Unarchive") : t("归档", "Archive"),
+        false,
+        async () => {
+          await this.toggleMemoArchive(m);
+          await this.refresh();
+        }
+      );
+      this.addCardBtn(actions, "share-2", t("分享为图片", "Share as image"), false, () => {
+        this.openShareMemo(m);
+      });
+      this.addCardBtn(
+        actions,
+        "trash-2",
+        t("删除", "Delete"),
+        false,
+        () => {
+          this.confirmDeleteMemo(m);
+        },
+        "is-danger"
+      );
+    }
+
+    confirmDeleteMemo(memo) {
+      const raw = (memo.body || "").replace(/\s+/g, " ").trim();
+      const preview = raw.length > 80 ? raw.slice(0, 80) + "…" : raw;
+      const modal = openModal("gm-confirm-modal");
+      modal.box.createDiv({ cls: "gm-confirm-title", text: t("删除这条小记？", "Delete this memo?") });
+      modal.box.createDiv({ cls: "gm-confirm-desc", text: t("删除后不可恢复。", "Deleting cannot be undone.") });
+      if (preview) modal.box.createDiv({ cls: "gm-confirm-quote", text: preview });
+      const btns = modal.box.createDiv({ cls: "gm-confirm-btns" });
+      const cancelBtn = btns.createEl("button", { cls: "gm-confirm-cancel", text: t("取消", "Cancel"), attr: { type: "button" } });
+      const okBtn = btns.createEl("button", { cls: "mod-warning", text: t("删除", "Delete"), attr: { type: "button" } });
+      cancelBtn.addEventListener("click", (evt) => {
+        evt.preventDefault();
+        modal.close();
+      });
+      okBtn.addEventListener("click", async (evt) => {
+        evt.preventDefault();
+        modal.close();
+        await this.deleteMemo(memo);
+        await this.refresh();
+      });
+    }
+
+    openShareMemo(memo) {
+      if (!memo) return;
+      const saved = SHARE_TEMPLATES.some((x) => x.id === this.settings.shareTemplate) ? this.settings.shareTemplate : "paper";
+      let templateId = saved;
+      let canvas = null;
+      const modal = openModal("gm-share-modal", {
+        onClose: () => {
+          canvas = null;
+        },
+      });
+      modal.box.createDiv({ cls: "gm-share-head" }).createDiv({ cls: "gm-share-title", text: t("分享", "Share") });
+
+      const tplRow = modal.box.createDiv({ cls: "gm-share-templates" });
+      const tplButtons = [];
+      const draw = () => {
+        if (!canvas) return;
+        const rendered = renderMemoShareCanvas(memo, templateId);
+        canvas.width = rendered.width;
+        canvas.height = rendered.height;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(rendered, 0, 0);
+      };
+      for (const tpl of SHARE_TEMPLATES) {
+        const tplLabel = shareTemplateName(tpl);
+        const btn = tplRow.createEl("button", {
+          cls: "gm-share-tpl" + (tpl.id === templateId ? " is-active" : ""),
+          attr: { type: "button", "aria-label": tplLabel, title: tplLabel },
+        });
+        btn.dataset.id = tpl.id;
+        const sw = btn.createSpan({ cls: "gm-share-tpl-swatch" });
+        sw.style.background = `linear-gradient(135deg, ${tpl.swatch[0]}, ${tpl.swatch[1]})`;
+        const dot = sw.createSpan({ cls: "gm-share-tpl-dot" });
+        dot.style.background = tpl.swatchAccent;
+        btn.createSpan({ cls: "gm-share-tpl-name", text: tplLabel });
+        btn.addEventListener("click", async () => {
+          templateId = tpl.id;
+          tplButtons.forEach((b) => b.classList.toggle("is-active", b.dataset.id === tpl.id));
+          this.settings.shareTemplate = tpl.id;
+          await this.saveSettings();
+          draw();
+        });
+        tplButtons.push(btn);
+      }
+
+      const previewWrap = modal.box.createDiv({ cls: "gm-share-preview" });
+      canvas = previewWrap.createEl("canvas", { cls: "gm-share-canvas" });
+
+      const actions = modal.box.createDiv({ cls: "gm-share-actions" });
+      const copyBtn = actions.createEl("button", { cls: "gm-share-btn", text: t("复制图片", "Copy image"), attr: { type: "button" } });
+      const saveBtn = actions.createEl("button", { cls: "gm-share-btn mod-accent", text: t("保存图片", "Save image"), attr: { type: "button" } });
+      copyBtn.addEventListener("click", async () => {
+        if (!canvas) return;
+        try {
+          const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+          if (navigator.clipboard && window.ClipboardItem && blob) {
+            await navigator.clipboard.write([new window.ClipboardItem({ "image/png": blob })]);
+            toast(t("图片已复制", "Image copied"));
+            return;
+          }
+        } catch (e) { /* 下方统一提示 */ }
+        toast(t("复制失败，请使用保存图片", "Copy failed. Please use Save image."));
+      });
+      saveBtn.addEventListener("click", () => {
+        if (!canvas) return;
+        try {
+          const dataUrl = canvas.toDataURL("image/png");
+          const date = new Date(memo.createdMs || Date.now());
+          const filename = `jot-memos-${memoSlug(memo.body)}-${memoStamp(date)}.png`;
+          const a = document.createElement("a");
+          a.download = filename;
+          a.href = dataUrl;
+          a.style.display = "none";
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          toast(t("已导出分享图片", "Share image exported"));
+        } catch (e) {
+          toast(t("保存失败，请尝试复制图片", "Save failed. Try Copy image instead."));
+        }
+      });
+
+      draw();
+    }
+
+    openShortcuts() {
+      const isMac = /Mac|iPhone|iPad/.test(navigator.platform || "");
+      const mod = isMac ? "⌘" : "Ctrl";
+      const groups = [
+        {
+          title: t("输入与编辑", "Writing & editing"),
+          items: [
+            { label: t("记下 / 保存", "Save memo"), keys: ["Enter"] },
+            { label: t("换行 / 列表与任务续行", "New line / continue list or task"), keys: ["Shift", "Enter"] },
+            { label: t("加粗", "Bold"), keys: [mod, "B"] },
+            { label: t("取消编辑 / 关闭搜索 / 关闭弹窗", "Cancel edit / close search / close modal"), keys: ["Esc"] },
+            { label: t("标签联想选择", "Select tag suggestion"), keys: ["↑", "↓"] },
+            { label: t("补全标签", "Accept tag suggestion"), keys: ["Enter", "Tab"] },
+          ],
+        },
+        {
+          title: t("卡片", "Cards"),
+          items: [
+            { label: t("编辑小记", "Edit memo"), keys: [t("双击卡片", "Double-click card")] },
+            { label: t("切换任务完成状态", "Toggle a task"), keys: [t("点击复选框", "Click checkbox")] },
+          ],
+        },
+      ];
+      const modal = openModal("gm-shortcuts-modal");
+      modal.box.createDiv({ cls: "gm-modal-title", text: t("快捷键", "Shortcuts") });
+      const body = modal.box.createDiv({ cls: "gm-shortcuts" });
+      for (const group of groups) {
+        const sec = body.createDiv({ cls: "gm-shortcuts-group" });
+        sec.createDiv({ cls: "gm-shortcuts-group-title", text: group.title });
+        for (const item of group.items) {
+          const row = sec.createDiv({ cls: "gm-shortcut-row" });
+          row.createSpan({ cls: "gm-shortcut-label", text: item.label });
+          const keys = row.createDiv({ cls: "gm-shortcut-keys" });
+          for (const key of item.keys || []) keys.createEl("kbd", { cls: "gm-kbd", text: key });
+        }
+      }
+      const foot = modal.box.createDiv({ cls: "gm-shortcuts-foot" });
+      foot.createDiv({
+        cls: "gm-shortcuts-tip",
+        text: t("点击右上角更多菜单，或按 Esc 关闭。", "Open from the More menu; press Esc to close."),
+      });
+    }
+
+    async startEditCard(card, memo, bodyEl, footEl) {
+      if (card.classList.contains("is-editing") || this._startingEdit) return;
+      if (this._activeEdit) {
+        this._startingEdit = true;
+        const ok = await this._activeEdit.finish();
+        this._startingEdit = false;
+        if (!ok) {
+          if (this._activeEdit) this._activeEdit.focus();
+          return;
+        }
+        const freshCard = this.findCardEl(memo.id);
+        if (!freshCard) return;
+        const freshBody = freshCard.querySelector(".gm-card-text");
+        const freshFoot = freshCard.querySelector(".gm-card-foot");
+        if (freshBody && freshFoot) this.startEditCard(freshCard, memo, freshBody, freshFoot);
+        return;
+      }
+      card.classList.add("is-editing");
+      bodyEl.style.display = "none";
+      footEl.style.display = "none";
+      const toggleBtns = card.querySelectorAll(".gm-card-expand, .gm-card-collapse");
+      toggleBtns.forEach((b) => (b.style.display = "none"));
+      this._editingCard = true;
+      this.syncFloatVisibility();
+
+      const editor = card.createDiv({ cls: "gm-card-editor" });
+      const inputWrap = editor.createDiv({ cls: "gm-editor-wrap" });
+      const input = inputWrap.createEl("textarea", {
+        cls: "gm-card-editor-input",
+        attr: { rows: "1", "aria-label": t("编辑小记", "Edit memo") },
+      });
+      const backdrop = inputWrap.createDiv({ cls: "gm-editor-backdrop", attr: { "aria-hidden": "true" } });
+      input.value = memo.body || "";
+      const cleanupHighlight = this.bindEditorHighlight(input, backdrop);
+      const cleanupTags = this.bindTagAutocomplete(input);
+      const cleanupShortcut = this.bindEditorShortcut(input);
+
+      const foot = editor.createDiv({ cls: "gm-card-editor-foot" });
+      this.makeFormatBar(foot, input);
+      const btns = foot.createDiv({ cls: "gm-card-editor-btns" });
+      const cancelBtn = btns.createEl("button", { cls: "gm-edit-btn", text: t("取消", "Cancel"), attr: { type: "button" } });
+      const saveBtn = btns.createEl("button", { cls: "gm-edit-btn mod-accent", text: t("保存", "Save"), attr: { type: "button" } });
+
+      const grow = () => {
+        input.style.height = "auto";
+        input.style.height = Math.min(Math.max(input.scrollHeight || 46, 46), 260) + "px";
+      };
+      grow();
+
+      let done = false;
+      const close = () => {
+        if (done) return;
+        done = true;
+        cleanupTags();
+        cleanupHighlight();
+        cleanupShortcut();
+        this._editingCard = false;
+        if (this._activeEdit && this._activeEdit.card === card) this._activeEdit = null;
+        editor.remove();
+        card.classList.remove("is-editing");
+        bodyEl.style.display = "";
+        footEl.style.display = "";
+        toggleBtns.forEach((b) => (b.style.display = ""));
+        this.syncFloatVisibility();
+      };
+      const save = async () => {
+        if (done) return false;
+        const next = (input.value || "").trim();
+        if (!next) {
+          toast(t("小记不能为空", "Memo cannot be empty"));
+          input.focus();
+          return false;
+        }
+        if (next === (memo.body || "").trim()) {
+          close();
+          return true;
+        }
+        done = true;
+        const ok = await this.updateMemoBody(memo, next);
+        if (!ok) {
+          done = false;
+          input.focus();
+          return false;
+        }
+        cleanupTags();
+        cleanupHighlight();
+        cleanupShortcut();
+        this._editingCard = false;
+        if (this._activeEdit && this._activeEdit.card === card) this._activeEdit = null;
+        await this.refresh();
+        return true;
+      };
+      const finish = async () => {
+        const next = (input.value || "").trim();
+        if (next === (memo.body || "").trim()) {
+          close();
+          return true;
+        }
+        return await save();
+      };
+
+      this._activeEdit = {
+        card,
+        focus: () => {
+          try { input.focus(); } catch (e) { /* 忽略 */ }
+        },
+        finish,
+      };
+
+      input.addEventListener("input", grow);
+      input.addEventListener("keydown", (evt) => {
+        if (this.handleEditorShortcut(evt, input)) return;
+        if (evt.key === "Escape") {
+          evt.preventDefault();
+          evt.stopPropagation();
+          close();
+          return;
+        }
+        if (evt.key === "Enter" && !evt.shiftKey && !evt.isComposing && evt.keyCode !== 229) {
+          evt.preventDefault();
+          save();
+        }
+      });
+      cancelBtn.addEventListener("click", (evt) => {
+        evt.preventDefault();
+        evt.stopPropagation();
+        close();
+      });
+      saveBtn.addEventListener("click", (evt) => {
+        evt.preventDefault();
+        evt.stopPropagation();
+        save();
+      });
+      editor.addEventListener("dblclick", (evt) => evt.stopPropagation());
+
+      input.focus();
+      const len = input.value.length;
+      try { input.setSelectionRange(len, len); } catch (e) { /* 忽略 */ }
+    }
+
+    addCardBtn(parent, icon, label, active, onClick, extraCls) {
+      const btn = parent.createEl("button", {
+        cls: "gm-card-btn" + (active ? " is-active" : "") + (extraCls ? " " + extraCls : ""),
+        attr: { "aria-label": label, type: "button" },
+      });
+      setIcon(btn, icon);
+      btn.addEventListener("click", (evt) => {
+        evt.preventDefault();
+        evt.stopPropagation();
+        onClick();
+      });
+      return btn;
+    }
+
+    renderSegmentsWithTags(el, src) {
+      MEMO_TAG_RE.lastIndex = 0;
+      let last = 0;
+      let m;
+      while ((m = MEMO_TAG_RE.exec(src)) !== null) {
+        const rawTag = m[0];
+        const clean = m[1].replace(/[，。,.!?！？；;：:、）)】\]]+$/g, "");
+        const trailing = rawTag.length - 1 - clean.length;
+        const start = m.index;
+        if (start > last) el.appendChild(document.createTextNode(src.slice(last, start)));
+        if (clean && !/^\d+$/.test(clean)) {
+          const tagText = src.slice(start, start + 1 + clean.length);
+          const span = el.createSpan({ cls: "gm-inline-tag", text: tagText });
+          span.addEventListener("click", (evt) => {
+            evt.preventDefault();
+            evt.stopPropagation();
+            this.activeTag = clean;
+            this.render();
+          });
+          if (trailing > 0) {
+            el.appendChild(document.createTextNode(src.slice(start + 1 + clean.length, start + rawTag.length)));
+          }
+        } else {
+          el.appendChild(document.createTextNode(rawTag));
+        }
+        last = start + rawTag.length;
+      }
+      if (last < src.length) el.appendChild(document.createTextNode(src.slice(last)));
+    }
+
+    renderInlineMd(el, src) {
+      const str = src || "";
+      const tokenRe = /\*\*([^*\n]+)\*\*/g;
+      let last = 0;
+      let m;
+      while ((m = tokenRe.exec(str)) !== null) {
+        if (m.index > last) this.renderSegmentsWithTags(el, str.slice(last, m.index));
+        const strong = el.createEl("strong");
+        this.renderInlineMd(strong, m[1]);
+        last = m.index + m[0].length;
+      }
+      if (last < str.length) this.renderSegmentsWithTags(el, str.slice(last));
+    }
+
+    renderTextWithTags(el, text, memo) {
+      const lines = String(text || "").replace(/\r\n/g, "\n").split("\n");
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+        const task = line.match(/^(\s*)[-*+]\s+\[([ xX])\]\s*(.*)$/);
+        if (task) {
+          const checked = task[2].toLowerCase() === "x";
+          const row = el.createDiv({ cls: "gm-md-line gm-md-task-item" + (checked ? " is-checked" : "") });
+          const box = row.createEl("button", {
+            cls: "gm-md-task-box" + (checked ? " is-checked" : ""),
+            attr: {
+              type: "button",
+              role: "checkbox",
+              "aria-checked": checked ? "true" : "false",
+              "aria-label": checked ? t("标记为未完成", "Mark as incomplete") : t("标记为已完成", "Mark as complete"),
+            },
+          });
+          if (checked) setIcon(box, "check");
+          box.addEventListener("click", async (evt) => {
+            evt.preventDefault();
+            evt.stopPropagation();
+            if (!memo || box.disabled) return;
+            box.disabled = true;
+            const st = this.listEl ? this.listEl.scrollTop : 0;
+            const ok = await this.toggleMemoTask(memo, i, !checked);
+            if (!ok) {
+              box.disabled = false;
+              return;
+            }
+            await this.refresh();
+            if (this.listEl) this.listEl.scrollTop = st;
+          });
+          box.addEventListener("dblclick", (evt) => evt.stopPropagation());
+          const content = row.createDiv({ cls: "gm-md-li-content" });
+          this.renderInlineMd(content, task[3]);
+          continue;
+        }
+        const ul = line.match(/^(\s*)[-*+]\s+(.*)$/);
+        const ol = line.match(/^(\s*)(\d+)\.\s+(.*)$/);
+        if (ul || ol) {
+          const row = el.createDiv({ cls: "gm-md-line gm-md-list-item" });
+          const marker = row.createSpan({ cls: "gm-md-marker", text: ul ? "•" : ol[2] + "." });
+          const content = row.createDiv({ cls: "gm-md-li-content" });
+          this.renderInlineMd(content, ul ? ul[2] : ol[3]);
+          if (marker) marker.setAttr("aria-hidden", "true");
+        } else if (!line) {
+          el.createDiv({ cls: "gm-md-line gm-md-blank" });
+        } else {
+          const row = el.createDiv({ cls: "gm-md-line" });
+          this.renderInlineMd(row, line);
+        }
+      }
+    }
+  }
+
+  window.addEventListener("DOMContentLoaded", () => {
+    const app = new MemosApp();
+    window.__GM_APP__ = app;
+    app.init().catch((e) => {
+      toast(t("初始化失败：", "Init failed: ") + ((e && e.message) || e));
+    });
+  });
+})();
+</script>
+</body>
+</html>

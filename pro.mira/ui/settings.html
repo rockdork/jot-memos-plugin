@@ -1,0 +1,538 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Jot Memos settings</title>
+<style>
+
+:root {
+  --gm-bg: var(--background, #ffffff);
+  --gm-fg: var(--foreground, #1b1b1f);
+  --gm-card: var(--card, #f4f4f5);
+  --gm-border: var(--border, #e3e3e6);
+  --gm-primary: var(--primary, #e36d32);
+  --gm-primary-hover: color-mix(in srgb, var(--gm-primary) 86%, #000);
+  --gm-muted: var(--muted-foreground, #78787f);
+  --gm-faint: color-mix(in srgb, var(--gm-muted) 72%, transparent);
+  --gm-hover: color-mix(in srgb, var(--gm-fg) 8%, transparent);
+  --gm-on-primary: #ffffff;
+  --gm-yellow: #e7b416;
+  --gm-red: #dc4c4c;
+  --gm-font: var(--font-sans, -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif);
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--gm-bg);
+  color: var(--gm-fg);
+  font-family: var(--gm-font);
+  font-size: 14px;
+  -webkit-font-smoothing: antialiased;
+}
+button {
+  font: inherit;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  padding: 0;
+  appearance: none;
+  -webkit-appearance: none;
+}
+input, textarea, select { font: inherit; }
+#app { height: 100%; }
+.gm-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(0, 0, 0, 0.45);
+}
+.gm-modal {
+  background: var(--gm-bg);
+  color: var(--gm-fg);
+  border: 1px solid var(--gm-border);
+  border-radius: 14px;
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.28);
+  max-height: 92vh;
+  overflow: auto;
+  box-sizing: border-box;
+}
+.gm-modal-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--gm-fg);
+  margin-bottom: 12px;
+}
+.gm-modal .gm-confirm-cancel {
+  height: 30px;
+  padding: 0 14px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--gm-muted);
+  background: transparent;
+  cursor: pointer;
+}
+.gm-modal .gm-confirm-cancel:hover {
+  background: var(--gm-hover);
+  color: var(--gm-fg);
+}
+
+
+body { overflow-y: auto; }
+.st-root { max-width: 620px; padding: 20px 20px 48px; display: flex; flex-direction: column; gap: 10px; }
+.st-h1 { font-size: 18px; font-weight: 650; margin: 0 0 4px; color: var(--gm-fg); }
+.st-h2 { font-size: 13px; font-weight: 600; margin: 16px 0 2px; color: var(--gm-muted); letter-spacing: .02em; }
+.st-h3 { font-size: 12px; font-weight: 600; margin: 8px 0 0; color: var(--gm-muted); }
+.st-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 12px; border: 1px solid color-mix(in srgb, var(--gm-border) 75%, transparent); border-radius: 10px; background: var(--gm-card); }
+.st-row-text { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.st-row-title { font-size: 13px; font-weight: 500; color: var(--gm-fg); }
+.st-row-desc { font-size: 11.5px; line-height: 1.45; color: var(--gm-muted); }
+.st-row-control { flex: 0 0 auto; }
+.st-select { height: 30px; min-width: 140px; padding: 0 8px; border: 1px solid var(--gm-border); border-radius: 8px; background: var(--gm-bg); color: var(--gm-fg); font-size: 12.5px; cursor: pointer; outline: none; }
+.st-select:focus { border-color: var(--gm-primary); }
+.st-desc { font-size: 12px; line-height: 1.55; color: var(--gm-muted); }
+.st-btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.st-btn { height: 32px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--gm-border); background: var(--gm-bg); color: var(--gm-fg); font-size: 12.5px; font-weight: 500; cursor: pointer; }
+.st-btn:hover { background: var(--gm-hover); }
+.st-root > .st-btn { align-self: flex-start; }
+.st-file { font-size: 12px; color: var(--gm-muted); border: none; background: transparent; padding: 0; max-width: 100%; }
+.st-paste { width: 100%; min-height: 84px; padding: 8px 10px; border: 1px solid var(--gm-border); border-radius: 8px; background: var(--gm-bg); color: var(--gm-fg); font-size: 12px; line-height: 1.5; resize: vertical; outline: none; }
+.st-paste:focus { border-color: var(--gm-primary); }
+
+</style>
+</head>
+<body>
+<div id="settings" class="st-root"></div>
+<script>
+/* Jot Memos for Mira — settings page */
+(function () {
+  "use strict";
+
+  const KEYS = {
+    memo: "jot-memos:memo:",
+    settings: "jot-memos:settings",
+  };
+  const VERSION = "0.1.0";
+  const REPO_URL = "https://github.com/rockdork/jot-memos-mira";
+  const SHARE_TEMPLATES = [
+    { id: "paper", zh: "纸白", en: "Paper" },
+    { id: "warm", zh: "暖纸", en: "Warm Paper" },
+    { id: "dark", zh: "墨黑", en: "Ink Dark" },
+    { id: "mint", zh: "青笺", en: "Mint Note" },
+  ];
+  const DEFAULT_SETTINGS = { defaultFullText: false, shareTemplate: "paper", language: "auto" };
+  let UI_LANG = "zh";
+  let settings = Object.assign({}, DEFAULT_SETTINGS);
+
+  function systemLocale() {
+    return (typeof navigator !== "undefined" && (navigator.language || navigator.userLanguage)) || "";
+  }
+  function resolveLanguage(pref, locale) {
+    if (pref === "zh" || pref === "en") return pref;
+    const loc = locale || systemLocale() || "zh";
+    return /^zh/i.test(String(loc || "").trim()) ? "zh" : "en";
+  }
+  function t(zh, en) {
+    return UI_LANG === "en" ? en : zh;
+  }
+  function toast(text) {
+    try {
+      if (window.space && space.ui && typeof space.ui.toast === "function") {
+        space.ui.toast(String(text || ""));
+        return;
+      }
+    } catch (e) { /* 忽略 */ }
+  }
+  function el(tag, cls, text) {
+    const node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text != null) node.textContent = String(text);
+    return node;
+  }
+  function pad2(n) {
+    return String(n).padStart(2, "0");
+  }
+  function localIso(d) {
+    const tz = -d.getTimezoneOffset();
+    const sign = tz >= 0 ? "+" : "-";
+    const abs = Math.abs(tz);
+    return (
+      d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()) +
+      "T" + pad2(d.getHours()) + ":" + pad2(d.getMinutes()) + ":" + pad2(d.getSeconds()) +
+      sign + pad2(Math.floor(abs / 60)) + ":" + pad2(abs % 60)
+    );
+  }
+
+  async function loadSettings() {
+    try {
+      const v = await space.storage.get(KEYS.settings);
+      const obj = typeof v === "string" ? JSON.parse(v) : v;
+      settings = Object.assign({}, DEFAULT_SETTINGS, obj && typeof obj === "object" ? obj : {});
+    } catch (e) {
+      settings = Object.assign({}, DEFAULT_SETTINGS);
+    }
+    if (!["auto", "zh", "en"].includes(settings.language)) settings.language = "auto";
+    if (!SHARE_TEMPLATES.some((x) => x.id === settings.shareTemplate)) settings.shareTemplate = "paper";
+    settings.defaultFullText = !!settings.defaultFullText;
+    UI_LANG = resolveLanguage(settings.language, systemLocale());
+  }
+
+  async function saveSettings() {
+    try {
+      await space.storage.set(KEYS.settings, {
+        defaultFullText: !!settings.defaultFullText,
+        shareTemplate: settings.shareTemplate,
+        language: settings.language,
+      });
+    } catch (e) {
+      toast(t("保存失败：", "Save failed: ") + ((e && e.message) || e));
+    }
+  }
+
+  async function loadMemos() {
+    try {
+      const keys = (await space.storage.keys()) || [];
+      const memoKeys = keys.filter((k) => typeof k === "string" && k.indexOf(KEYS.memo) === 0);
+      const values = await Promise.all(
+        memoKeys.map(async (k) => {
+          try {
+            const v = await space.storage.get(k);
+            const raw = typeof v === "string" ? JSON.parse(v) : v;
+            if (!raw || typeof raw !== "object") return null;
+            return {
+              id: String(raw.id || k.slice(KEYS.memo.length)),
+              createdMs: typeof raw.createdMs === "number" ? raw.createdMs : Date.parse(raw.created || "") || 0,
+              body: String(raw.body == null ? "" : raw.body),
+              pinned: raw.pinned === true,
+              archived: raw.archived === true,
+            };
+          } catch (e) {
+            return null;
+          }
+        })
+      );
+      return values.filter(Boolean);
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function download(filename, text, mime) {
+    const dataUrl = "data:" + (mime || "text/plain") + ";charset=utf-8," + encodeURIComponent(text);
+    const a = document.createElement("a");
+    a.download = filename;
+    a.href = dataUrl;
+    a.style.display = "none";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
+
+  function buildJsonExport(memos) {
+    return JSON.stringify(
+      {
+        app: "jot-memos",
+        format: 1,
+        exportedAt: localIso(new Date()),
+        memos: memos.map((m) => ({
+          created: localIso(new Date(m.createdMs || Date.now())),
+          createdMs: m.createdMs || 0,
+          pinned: !!m.pinned,
+          archived: !!m.archived,
+          body: m.body,
+        })),
+      },
+      null,
+      2
+    );
+  }
+
+  function buildMarkdownExport(memos) {
+    const sorted = memos.slice().sort((a, b) => (a.createdMs || 0) - (b.createdMs || 0));
+    const parts = sorted.map((m) => {
+      const meta = JSON.stringify({ createdMs: m.createdMs || 0, pinned: !!m.pinned, archived: !!m.archived });
+      return "<!-- memo:" + meta + " -->\n" + (m.body || "").trim() + "\n";
+    });
+    return "# Jot Memos backup\n\n" + parts.join("\n");
+  }
+
+  function parseImportText(text) {
+    const raw = String(text || "").trim();
+    if (!raw) return { ok: false, items: [], error: "empty" };
+    if (raw[0] === "{" || raw[0] === "[") {
+      try {
+        const data = JSON.parse(raw);
+        const arr = Array.isArray(data) ? data : data && Array.isArray(data.memos) ? data.memos : null;
+        if (!arr) return { ok: false, items: [], error: "json" };
+        const items = arr
+          .filter((x) => x && typeof x === "object")
+          .map((x) => ({
+            body: String(x.body == null ? "" : x.body).trim(),
+            createdMs: typeof x.createdMs === "number" ? x.createdMs : Date.parse(x.created || "") || Date.now(),
+            pinned: x.pinned === true,
+            archived: x.archived === true,
+          }))
+          .filter((x) => x.body);
+        return { ok: true, items };
+      } catch (e) {
+        return { ok: false, items: [], error: "json" };
+      }
+    }
+    const re = /<!--\s*memo:(\{[\s\S]*?\})\s*-->/g;
+    const items = [];
+    let m;
+    let lastEnd = -1;
+    const marks = [];
+    while ((m = re.exec(raw)) !== null) {
+      marks.push({ meta: m[1], bodyStart: m.index + m[0].length, markerStart: m.index });
+    }
+    if (marks.length) {
+      for (let i = 0; i < marks.length; i++) {
+        const end = i + 1 < marks.length ? marks[i + 1].markerStart : raw.length;
+        const body = raw.slice(marks[i].bodyStart, end).replace(/\n+$/, "").trim();
+        if (!body) continue;
+        let meta = {};
+        try { meta = JSON.parse(marks[i].meta) || {}; } catch (e) { meta = {}; }
+        items.push({
+          body,
+          createdMs: typeof meta.createdMs === "number" ? meta.createdMs : Date.now(),
+          pinned: meta.pinned === true,
+          archived: meta.archived === true,
+        });
+      }
+      lastEnd = 0;
+    }
+    if (lastEnd === 0 && items.length) return { ok: true, items };
+    return { ok: false, items: [], error: "format" };
+  }
+
+  async function importItems(items) {
+    const existing = await loadMemos();
+    const seen = new Set(existing.map((m) => (m.createdMs || 0) + "|" + (m.body || "").trim()));
+    let added = 0;
+    let skipped = 0;
+    for (const item of items) {
+      const key = (item.createdMs || 0) + "|" + item.body.trim();
+      if (seen.has(key)) {
+        skipped++;
+        continue;
+      }
+      seen.add(key);
+      const now = new Date();
+      const id = (function (d) {
+        return (
+          d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate()) +
+          "-" + pad2(d.getHours()) + pad2(d.getMinutes()) + pad2(d.getSeconds())
+        );
+      })(now) + "-" + Math.random().toString(36).slice(2, 8);
+      const memo = {
+        id,
+        createdMs: item.createdMs || now.getTime(),
+        body: item.body.trim(),
+        pinned: !!item.pinned,
+        archived: !!item.archived,
+      };
+      try {
+        await space.storage.set(KEYS.memo + id, memo);
+        added++;
+      } catch (e) {
+        toast(t("导入失败：", "Import failed: ") + ((e && e.message) || e));
+        break;
+      }
+    }
+    return { added, skipped };
+  }
+
+  function makeRow(title, desc, control) {
+    const row = el("div", "st-row");
+    const left = el("div", "st-row-text");
+    left.appendChild(el("div", "st-row-title", title));
+    if (desc) left.appendChild(el("div", "st-row-desc", desc));
+    row.appendChild(left);
+    const right = el("div", "st-row-control");
+    right.appendChild(control);
+    row.appendChild(right);
+    return row;
+  }
+
+  function makeSelect(options, value, onChange) {
+    const sel = document.createElement("select");
+    sel.className = "st-select";
+    for (const opt of options) {
+      const o = document.createElement("option");
+      o.value = opt.value;
+      o.textContent = opt.label;
+      if (opt.value === value) o.selected = true;
+      sel.appendChild(o);
+    }
+    sel.addEventListener("change", () => onChange(sel.value));
+    return sel;
+  }
+
+  async function render() {
+    await loadSettings();
+    document.documentElement.lang = UI_LANG === "zh" ? "zh-CN" : "en";
+    try {
+      if (space.ui && typeof space.ui.title === "function") space.ui.title(t("小记设置", "Jot Memos settings"));
+    } catch (e) { /* 忽略 */ }
+    const root = document.getElementById("settings");
+    root.textContent = "";
+
+    root.appendChild(el("h1", "st-h1", t("小记设置", "Jot Memos settings")));
+
+    root.appendChild(el("h2", "st-h2", t("常规", "General")));
+    root.appendChild(
+      makeRow(
+        t("界面语言", "Interface language"),
+        t("默认跟随 Mira 的语言，也可手动指定。", "Follows Mira's language by default; you can also force one."),
+        makeSelect(
+          [
+            { value: "auto", label: t("自动", "Auto") },
+            { value: "zh", label: "简体中文" },
+            { value: "en", label: "English" },
+          ],
+          settings.language,
+          async (val) => {
+            settings.language = val;
+            await saveSettings();
+            await render();
+          }
+        )
+      )
+    );
+    root.appendChild(
+      makeRow(
+        t("默认展示方式", "Default card display"),
+        t("与小记面板右上角菜单同步。", "Synced with the panel's More menu."),
+        makeSelect(
+          [
+            { value: "collapse", label: t("默认收起", "Collapsed by default") },
+            { value: "full", label: t("默认全文", "Full text by default") },
+          ],
+          settings.defaultFullText ? "full" : "collapse",
+          async (val) => {
+            settings.defaultFullText = val === "full";
+            await saveSettings();
+          }
+        )
+      )
+    );
+    root.appendChild(
+      makeRow(
+        t("默认分享模板", "Default share template"),
+        t("分享为图片时默认选中的样式。", "The style pre-selected when sharing a memo as an image."),
+        makeSelect(
+          SHARE_TEMPLATES.map((x) => ({ value: x.id, label: t(x.zh, x.en) })),
+          settings.shareTemplate,
+          async (val) => {
+            settings.shareTemplate = val;
+            await saveSettings();
+          }
+        )
+      )
+    );
+
+    root.appendChild(el("h2", "st-h2", t("数据备份", "Backup")));
+    const dataDesc = el(
+      "div",
+      "st-desc",
+      t(
+        "小记保存在本机 Mira 的插件存储里。可以导出 JSON / Markdown 备份；导入会追加新小记，自动跳过已存在（同正文同时间）的条目。",
+        "Memos live in this computer's plugin storage. Export JSON / Markdown as a backup; import appends new memos and skips duplicates (same body and time)."
+      )
+    );
+    root.appendChild(dataDesc);
+
+    const btnRow = el("div", "st-btn-row");
+    const exportJsonBtn = el("button", "st-btn", t("导出 JSON", "Export JSON"));
+    const exportMdBtn = el("button", "st-btn", t("导出 Markdown", "Export Markdown"));
+    btnRow.appendChild(exportJsonBtn);
+    btnRow.appendChild(exportMdBtn);
+    root.appendChild(btnRow);
+
+    exportJsonBtn.addEventListener("click", async () => {
+      const memos = await loadMemos();
+      const dt = new Date();
+      const stamp = dt.getFullYear() + pad2(dt.getMonth() + 1) + pad2(dt.getDate()) + "-" + pad2(dt.getHours()) + pad2(dt.getMinutes());
+      download("jot-memos-backup-" + stamp + ".json", buildJsonExport(memos), "application/json");
+      toast(t("已导出 " + memos.length + " 条小记", "Exported " + memos.length + " memos"));
+    });
+    exportMdBtn.addEventListener("click", async () => {
+      const memos = await loadMemos();
+      const dt = new Date();
+      const stamp = dt.getFullYear() + pad2(dt.getMonth() + 1) + pad2(dt.getDate()) + "-" + pad2(dt.getHours()) + pad2(dt.getMinutes());
+      download("jot-memos-backup-" + stamp + ".md", buildMarkdownExport(memos), "text/markdown");
+      toast(t("已导出 " + memos.length + " 条小记", "Exported " + memos.length + " memos"));
+    });
+
+    root.appendChild(el("h3", "st-h3", t("导入备份", "Import backup")));
+    const fileInput = document.createElement("input");
+    fileInput.type = "file";
+    fileInput.accept = ".json,.md,application/json,text/markdown,text/plain";
+    fileInput.className = "st-file";
+    fileInput.addEventListener("change", async () => {
+      const f = fileInput.files && fileInput.files[0];
+      if (!f) return;
+      try {
+        const text = await f.text();
+        await handleImportText(text);
+      } catch (e) {
+        toast(t("读取文件失败", "Failed to read the file"));
+      }
+      fileInput.value = "";
+    });
+    root.appendChild(fileInput);
+
+    const pasteArea = document.createElement("textarea");
+    pasteArea.className = "st-paste";
+    pasteArea.rows = 4;
+    pasteArea.placeholder = t("或把导出的 JSON 文本粘贴到这里", "Or paste the exported JSON text here");
+    root.appendChild(pasteArea);
+    const importPasteBtn = el("button", "st-btn", t("导入粘贴内容", "Import pasted text"));
+    importPasteBtn.addEventListener("click", async () => {
+      const text = pasteArea.value.trim();
+      if (!text) {
+        toast(t("先粘贴备份内容", "Paste the backup first"));
+        return;
+      }
+      const res = await handleImportText(text);
+      if (res) pasteArea.value = "";
+    });
+    root.appendChild(importPasteBtn);
+
+    root.appendChild(el("h2", "st-h2", t("关于", "About")));
+    root.appendChild(el("div", "st-desc", t("小记 · 速记灵感收件箱，数据只保存在本机插件存储。", "Jot Memos · quick-capture inspiration inbox. Data stays in local plugin storage.")));
+    root.appendChild(el("div", "st-desc", t("版本 ", "Version ") + VERSION + " · GitHub: " + REPO_URL));
+  }
+
+  async function handleImportText(text) {
+    const parsed = parseImportText(text);
+    if (!parsed.ok) {
+      toast(t("没有识别到可导入的小记", "No importable memos found"));
+      return false;
+    }
+    const res = await importItems(parsed.items);
+    toast(
+      t(
+        "已导入 " + res.added + " 条" + (res.skipped ? "，跳过 " + res.skipped + " 条重复" : ""),
+        "Imported " + res.added + (res.skipped ? ", skipped " + res.skipped + " duplicates" : "")
+      )
+    );
+    return true;
+  }
+
+  window.addEventListener("DOMContentLoaded", () => {
+    render().catch((e) => {
+      toast(String((e && e.message) || e));
+    });
+  });
+})();
+</script>
+</body>
+</html>

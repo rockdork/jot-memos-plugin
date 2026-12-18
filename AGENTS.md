@@ -1,0 +1,40 @@
+# jot-memos-mira 协作说明
+
+Mira 插件「小记」：Obsidian jot-memos 的 Mira 移植版。独立仓库，不修改、不依赖 Obsidian 插件目录。
+
+## 布局
+
+```text
+plugin.json                 插件清单：name=jot-memos，pro.mira 扩展（apps / slots / settings）
+pro.mira/ui/app.html        小记面板（自包含 HTML，内联样式与脚本）
+pro.mira/ui/capture.html    收件箱顶栏弹层（slot: inbox.header）
+pro.mira/ui/settings.html   设置与备份页
+docs/PRD.md                 需求、数据模型、非目标
+tests/test-pages.py         无头 Chrome 回归（桩 space.storage）
+```
+
+## 硬约束
+
+- 页面运行在沙箱 iframe：禁止 localStorage / sessionStorage / alert / confirm / prompt / 外部 CDN / 网络请求。
+- 数据只走 `space.storage`（KV，值 ≤ 256 KB）。key 前缀固定 `jot-memos:`，memo 一 key 一条。
+- 不声明权限（`permissions: []`）；不引 `net`、不引 `host:run`。
+- 文案中英双语，走各页顶部 `t(zh, en)`；语言偏好存 `jot-memos:settings.language`。
+- 插件 `name` 与仓库名不含 `mira` 品牌词限制：清单 `name` 固定 `jot-memos`，不要改。
+
+## 常用命令
+
+```sh
+P=~/.mirasim/bin/mirasim-publish
+$P plugin check .
+$P plugin dev .
+$P plugin dev --off
+$P plugin pack .
+python3 tests/test-pages.py
+```
+
+## 修改注意
+
+- 三个 html 是源码真源，直接编辑；不要引入构建步骤或外链资源。
+- 卡片渲染涉及用户输入：只用 textContent / createTextNode，禁止把用户内容拼进 innerHTML；`setIcon` 仅用于内置 SVG 常量。
+- 跨页同步靠 `focus` / `visibilitychange` 与可选的 `space.storage.watch`，不要写轮询定时器。
+- 改完跑 `plugin check` 与 `tests/test-pages.py`；真机行为需在 Mira 里用 `plugin dev` 目视确认（复制图片、下载可能受沙箱策略限制）。

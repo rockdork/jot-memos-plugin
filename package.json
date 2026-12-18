@@ -1,0 +1,14 @@
+{
+  "name": "jot-memos-mira",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Jot Memos (小记) — a quick-capture memo plugin for Mira, ported from the Obsidian jot-memos plugin.",
+  "license": "MIT",
+  "scripts": {
+    "check": "~/.mirasim/bin/mirasim-publish plugin check .",
+    "dev": "~/.mirasim/bin/mirasim-publish plugin dev .",
+    "dev:off": "~/.mirasim/bin/mirasim-publish plugin dev --off",
+    "pack": "~/.mirasim/bin/mirasim-publish plugin pack .",
+    "test": "python3 tests/test-pages.py"
+  }
+}

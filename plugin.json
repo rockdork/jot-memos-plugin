@@ -1,0 +1,38 @@
+{
+  "name": "jot-memos",
+  "version": "0.1.0",
+  "description": "Quick-capture inspiration memos in the Mira inbox: #tags, search, pin, archive, edit in place, share as image. Data stays in local plugin storage.",
+  "extensions": {
+    "pro.mira": {
+      "apiVersion": 1,
+      "displayName": "Jot Memos",
+      "displayNameZh": "小记",
+      "permissions": [],
+      "contributes": {
+        "apps": [
+          {
+            "id": "memos",
+            "title": "Jot Memos",
+            "titleZh": "小记",
+            "ui": "pro.mira/ui/app.html",
+            "surfaces": ["desktop", "web"]
+          }
+        ],
+        "slots": [
+          {
+            "id": "quick-memo",
+            "slot": "inbox.header",
+            "title": "Quick memo",
+            "titleZh": "记一条",
+            "ui": "pro.mira/ui/capture.html",
+            "surfaces": ["desktop", "web"],
+            "popover": { "width": 420, "maxHeight": 520 }
+          }
+        ],
+        "settings": {
+          "ui": "pro.mira/ui/settings.html"
+        }
+      }
+    }
+  }
+}

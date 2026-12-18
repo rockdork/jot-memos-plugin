@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quick memo</title>
+<style>
+
+:root {
+  --gm-bg: var(--background, #ffffff);
+  --gm-fg: var(--foreground, #1b1b1f);
+  --gm-card: var(--card, #f4f4f5);
+  --gm-border: var(--border, #e3e3e6);
+  --gm-primary: var(--primary, #e36d32);
+  --gm-primary-hover: color-mix(in srgb, var(--gm-primary) 86%, #000);
+  --gm-muted: var(--muted-foreground, #78787f);
+  --gm-faint: color-mix(in srgb, var(--gm-muted) 72%, transparent);
+  --gm-hover: color-mix(in srgb, var(--gm-fg) 8%, transparent);
+  --gm-on-primary: #ffffff;
+  --gm-yellow: #e7b416;
+  --gm-red: #dc4c4c;
+  --gm-font: var(--font-sans, -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif);
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--gm-bg);
+  color: var(--gm-fg);
+  font-family: var(--gm-font);
+  font-size: 14px;
+  -webkit-font-smoothing: antialiased;
+}
+button {
+  font: inherit;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  padding: 0;
+  appearance: none;
+  -webkit-appearance: none;
+}
+input, textarea, select { font: inherit; }
+#app { height: 100%; }
+.gm-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(0, 0, 0, 0.45);
+}
+.gm-modal {
+  background: var(--gm-bg);
+  color: var(--gm-fg);
+  border: 1px solid var(--gm-border);
+  border-radius: 14px;
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.28);
+  max-height: 92vh;
+  overflow: auto;
+  box-sizing: border-box;
+}
+.gm-modal-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--gm-fg);
+  margin-bottom: 12px;
+}
+.gm-modal .gm-confirm-cancel {
+  height: 30px;
+  padding: 0 14px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--gm-muted);
+  background: transparent;
+  cursor: pointer;
+}
+.gm-modal .gm-confirm-cancel:hover {
+  background: var(--gm-hover);
+  color: var(--gm-fg);
+}
+
+
+body { overflow: hidden; }
+.qm-root { display: flex; flex-direction: column; height: 100vh; max-height: 520px; padding: 12px 12px 10px; gap: 8px; }
+.qm-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex: 0 0 auto; }
+.qm-title { font-size: 13.5px; font-weight: 600; color: var(--gm-fg); }
+.qm-hint { font-size: 10.5px; color: var(--gm-faint); white-space: nowrap; }
+.qm-capture { flex: 0 0 auto; display: flex; flex-direction: column; gap: 4px; padding: 9px 10px 7px; border: 1px solid color-mix(in srgb, var(--gm-border) 85%, transparent); border-radius: 12px; background: var(--gm-card); box-shadow: 0 1px 2px rgba(0,0,0,0.05); transition: border-color .15s ease, box-shadow .15s ease; }
+.qm-capture:focus-within { border-color: color-mix(in srgb, var(--gm-primary) 38%, var(--gm-border)); box-shadow: 0 0 0 2px color-mix(in srgb, var(--gm-primary) 9%, transparent); }
+.qm-input { width: 100%; min-height: 64px; max-height: 220px; height: 64px; resize: none; border: none; outline: none; background: transparent; color: var(--gm-fg); font-size: 13.5px; line-height: 1.55; padding: 2px 0; display: block; }
+.qm-input::placeholder { color: var(--gm-faint); }
+.qm-foot { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+.qm-save { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 999px; background: transparent; color: var(--gm-faint); cursor: pointer; transition: background .15s ease, color .15s ease, transform .15s ease; }
+.qm-save svg { width: 15px; height: 15px; }
+.qm-save:hover { background: var(--gm-hover); color: var(--gm-muted); }
+.qm-save.has-value { background: var(--gm-primary); color: var(--gm-on-primary); }
+.qm-save.has-value:hover { background: var(--gm-primary-hover); transform: translateY(-1px); }
+.qm-save:disabled { cursor: default; }
+.qm-recent { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding-bottom: 2px; }
+.qm-recent:empty { display: none; }
+.qm-recent::-webkit-scrollbar { width: 6px; }
+.qm-recent::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--gm-faint) 35%, transparent); border-radius: 3px; }
+.qm-recent-title { font-size: 10.5px; font-weight: 600; letter-spacing: .04em; color: var(--gm-faint); padding: 2px 2px 0; }
+.qm-recent-card { flex: 0 0 auto; padding: 8px 10px; border: 1px solid color-mix(in srgb, var(--gm-border) 55%, transparent); border-radius: 10px; background: var(--gm-card); display: flex; flex-direction: column; gap: 3px; }
+.qm-recent-meta { display: flex; align-items: center; gap: 6px; color: var(--gm-faint); font-size: 10.5px; }
+.qm-recent-pin { color: var(--gm-yellow); }
+.qm-recent-text { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12.5px; line-height: 1.55; color: var(--gm-fg); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+
+</style>
+</head>
+<body>
+<div class="qm-root">
+  <div class="qm-head">
+    <span class="qm-title" id="qm-title">记一条</span>
+    <span class="qm-hint" id="qm-hint"></span>
+  </div>
+  <div class="qm-capture">
+    <textarea id="qm-input" class="qm-input" rows="1" placeholder="记点什么…"></textarea>
+    <div class="qm-foot"><button id="qm-save" class="qm-save" type="button"></button></div>
+  </div>
+  <div class="qm-recent" id="qm-recent"></div>
+</div>
+<script>
+window.__GM_ARROW_UP__ = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><path d=\"m5 12 7-7 7 7\" /><path d=\"M12 19V5\" /></svg>";
+/* Jot Memos for Mira — inbox quick capture popover */
+(function () {
+  "use strict";
+
+  const KEYS = {
+    memo: "jot-memos:memo:",
+    settings: "jot-memos:settings",
+    draft: "jot-memos:draft",
+  };
+  let UI_LANG = "zh";
+
+  const MEMO_TAG_RE = /#([^\s#]+)/g;
+
+  function systemLocale() {
+    return (typeof navigator !== "undefined" && (navigator.language || navigator.userLanguage)) || "";
+  }
+  function resolveLanguage(pref, locale) {
+    if (pref === "zh" || pref === "en") return pref;
+    const loc = locale || systemLocale() || "zh";
+    return /^zh/i.test(String(loc || "").trim()) ? "zh" : "en";
+  }
+  function t(zh, en) {
+    return UI_LANG === "en" ? en : zh;
+  }
+  function toast(text) {
+    try {
+      if (window.space && space.ui && typeof space.ui.toast === "function") {
+        space.ui.toast(String(text || ""));
+        return;
+      }
+    } catch (e) { /* 忽略 */ }
+  }
+  function pad2(n) {
+    return String(n).padStart(2, "0");
+  }
+  function memoStamp(d) {
+    return (
+      d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate()) +
+      "-" + pad2(d.getHours()) + pad2(d.getMinutes()) + pad2(d.getSeconds())
+    );
+  }
+  function fmtMemoTime(ms) {
+    const d = new Date(ms);
+    if (isNaN(d.getTime())) return "";
+    return pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()) + " " + pad2(d.getHours()) + ":" + pad2(d.getMinutes());
+  }
+  function extractMemoTags(body) {
+    const tags = new Set();
+    const src = String(body || "");
+    MEMO_TAG_RE.lastIndex = 0;
+    let m;
+    while ((m = MEMO_TAG_RE.exec(src)) !== null) {
+      const clean = m[1].replace(/[，。,.!?！？；;：:、）)】\]]+$/g, "");
+      if (!clean || /^\d+$/.test(clean)) continue;
+      tags.add(clean);
+    }
+    return Array.from(tags);
+  }
+
+  async function getSettings() {
+    try {
+      const v = await space.storage.get(KEYS.settings);
+      const obj = typeof v === "string" ? JSON.parse(v) : v;
+      return Object.assign({ language: "auto" }, obj && typeof obj === "object" ? obj : {});
+    } catch (e) {
+      return { language: "auto" };
+    }
+  }
+
+  async function loadMemos() {
+    try {
+      const keys = (await space.storage.keys()) || [];
+      const memoKeys = keys.filter((k) => typeof k === "string" && k.indexOf(KEYS.memo) === 0);
+      const values = await Promise.all(
+        memoKeys.map(async (k) => {
+          try {
+            const v = await space.storage.get(k);
+            const raw = typeof v === "string" ? JSON.parse(v) : v;
+            if (!raw || typeof raw !== "object") return null;
+            const body = String(raw.body == null ? "" : raw.body);
+            return {
+              id: String(raw.id || k.slice(KEYS.memo.length)),
+              createdMs: typeof raw.createdMs === "number" ? raw.createdMs : Date.parse(raw.created || "") || 0,
+              body,
+              tags: extractMemoTags(body),
+              pinned: raw.pinned === true,
+              archived: raw.archived === true,
+            };
+          } catch (e) {
+            return null;
+          }
+        })
+      );
+      return values.filter(Boolean);
+    } catch (e) {
+      return [];
+    }
+  }
+
+  let input, saveBtn, recentEl, draftTimer = 0, saving = false;
+
+  function autoGrow() {
+    if (!input) return;
+    input.style.height = "auto";
+    input.style.height = Math.min(Math.max(input.scrollHeight || 64, 64), 220) + "px";
+  }
+
+  function updateSaveBtn() {
+    if (!saveBtn || !input) return;
+    const has = !!input.value.trim();
+    saveBtn.classList.toggle("has-value", has);
+    saveBtn.disabled = !has;
+  }
+
+  function setDraft(val) {
+    if (draftTimer) window.clearTimeout(draftTimer);
+    draftTimer = window.setTimeout(() => {
+      draftTimer = 0;
+      space.storage.set(KEYS.draft, val || "").catch(() => {});
+    }, 300);
+  }
+
+  function clearDraft() {
+    if (draftTimer) {
+      window.clearTimeout(draftTimer);
+      draftTimer = 0;
+    }
+    space.storage.set(KEYS.draft, "").catch(() => {});
+  }
+
+  async function submit() {
+    if (saving || !input) return;
+    const text = (input.value || "").trim();
+    if (!text) return;
+    saving = true;
+    try {
+      const now = new Date();
+      const id = memoStamp(now) + "-" + Math.random().toString(36).slice(2, 8);
+      const memo = { id, createdMs: now.getTime(), body: text, pinned: false, archived: false };
+      await space.storage.set(KEYS.memo + id, memo);
+      clearDraft();
+      input.value = "";
+      autoGrow();
+      updateSaveBtn();
+      toast(t("已记下", "Saved"));
+      await renderRecent();
+      input.focus();
+    } catch (e) {
+      toast(t("保存小记失败：", "Failed to save memo: ") + ((e && e.message) || e));
+    } finally {
+      saving = false;
+    }
+  }
+
+  function el(tag, cls, text) {
+    const node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text != null) node.textContent = String(text);
+    return node;
+  }
+
+  function renderRich(elNode, body) {
+    const lines = String(body || "").replace(/\r\n/g, "\n").split("\n");
+    for (let i = 0; i < lines.length; i++) {
+      if (i > 0) elNode.appendChild(document.createTextNode("\n"));
+      const line = lines[i];
+      const task = line.match(/^\s*[-*+]\s+\[([ xX])\]\s*(.*)$/);
+      if (task) {
+        elNode.appendChild(document.createTextNode((task[1].toLowerCase() === "x" ? "☑ " : "☐ ") + task[2]));
+      } else {
+        elNode.appendChild(document.createTextNode(line.replace(/^\s*[-*+]\s+/, "• ")));
+      }
+    }
+  }
+
+  async function renderRecent() {
+    if (!recentEl) return;
+    recentEl.textContent = "";
+    const memos = (await loadMemos())
+      .filter((m) => !m.archived)
+      .sort((a, b) => (b.createdMs || 0) - (a.createdMs || 0))
+      .slice(0, 5);
+    if (!memos.length) return;
+    const title = el("div", "qm-recent-title", t("最近记下", "Recent"));
+    recentEl.appendChild(title);
+    for (const m of memos) {
+      const card = el("div", "qm-recent-card");
+      const meta = el("div", "qm-recent-meta");
+      meta.appendChild(el("span", "qm-recent-time", fmtMemoTime(m.createdMs)));
+      if (m.pinned) meta.appendChild(el("span", "qm-recent-pin", t("置顶", "Pinned")));
+      card.appendChild(meta);
+      const text = el("div", "qm-recent-text");
+      renderRich(text, m.body);
+      card.appendChild(text);
+      recentEl.appendChild(card);
+    }
+  }
+
+  async function init() {
+    const settings = await getSettings();
+    UI_LANG = resolveLanguage(settings.language, systemLocale());
+    document.documentElement.lang = UI_LANG === "zh" ? "zh-CN" : "en";
+
+    input = document.getElementById("qm-input");
+    saveBtn = document.getElementById("qm-save");
+    recentEl = document.getElementById("qm-recent");
+
+    document.getElementById("qm-title").textContent = t("记一条", "New memo");
+    document.getElementById("qm-hint").textContent = t("Enter 记下 · Shift+Enter 换行", "Enter saves · Shift+Enter for a new line");
+    input.placeholder = t("记点什么…", "Jot something…");
+    input.setAttribute("aria-label", t("小记内容", "Memo content"));
+    saveBtn.setAttribute("aria-label", t("记下", "Save"));
+    saveBtn.innerHTML = window.__GM_ARROW_UP__ || "↑";
+
+    try {
+      const draft = await space.storage.get(KEYS.draft);
+      if (typeof draft === "string" && draft) input.value = draft;
+    } catch (e) { /* 忽略 */ }
+    autoGrow();
+    updateSaveBtn();
+    input.focus();
+    const len = input.value.length;
+    try { input.setSelectionRange(len, len); } catch (e) { /* 忽略 */ }
+
+    input.addEventListener("input", () => {
+      autoGrow();
+      updateSaveBtn();
+      setDraft(input.value);
+    });
+    input.addEventListener("keydown", (evt) => {
+      if (evt.key === "Enter" && !evt.shiftKey && !evt.isComposing && evt.keyCode !== 229) {
+        evt.preventDefault();
+        submit();
+      }
+    });
+    saveBtn.addEventListener("click", (evt) => {
+      evt.preventDefault();
+      submit();
+    });
+
+    try {
+      if (space.storage && typeof space.storage.watch === "function") {
+        space.storage.watch(() => renderRecent());
+      }
+    } catch (e) { /* 旧版宿主没有 storage.watch */ }
+
+    await renderRecent();
+  }
+
+  window.addEventListener("DOMContentLoaded", () => {
+    init().catch((e) => {
+      toast(String((e && e.message) || e));
+    });
+  });
+})();
+</script>
+</body>
+</html>
