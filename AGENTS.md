@@ -22,6 +22,7 @@ tests/test-pages.py         无头 Chrome 回归（桩 space.storage / space.ses
 - 只有一个 app 入口 `memos`（`scope: session`）：绑定会话时标题栏显示「发给智能体」选择模式，每张卡片操作区也显示「发送智能体」单条发送按钮；未绑定会话时按普通面板工作且隐藏发送入口。只发给当前绑定会话，不提供选 bot / 智能体列表；发送内容必须来自固定 prompt 模板，`selection` 上限 4000 字符。
 - 文案中英双语，走各页顶部 `t(zh, en)`；语言偏好存 `jot-memos:settings.language`。
 - 插件 `name` 与仓库名不含 `mira` 品牌词限制：清单 `name` 固定 `jot-memos`，不要改。
+- 版本号从 `0.1.0` 起；后续每次发布递增末位：`0.1.1`、`0.1.2`……，并同步 `plugin.json`、`package.json` 与页面内 `VERSION`。
 
 ## 常用命令
 

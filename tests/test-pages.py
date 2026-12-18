@@ -377,6 +377,7 @@ CAPTURE_TEST = r"""
 SETTINGS_TEST = r"""
     await wait(500);
     assert('rendered h1 zh', q('.st-h1') && q('.st-h1').textContent === '小记设置', q('.st-h1') && q('.st-h1').textContent);
+    assert('settings version shown', q('.st-foot') && q('.st-foot').textContent === 'v0.1.0', q('.st-foot') && q('.st-foot').textContent);
     assert('3 selects', qa('select.st-select').length === 3, 'n=' + qa('select.st-select').length);
     assert('default language auto', qa('select.st-select')[0].value === 'auto');
     assert('never-backed-up status is warn', q('.st-backup-status') && q('.st-backup-status').classList.contains('is-warn'), q('.st-backup-status') && q('.st-backup-status').textContent);
@@ -661,6 +662,7 @@ SETTINGS_MODAL_TEST = r"""
     };
     await openSettings();
     assert('settings entry opens modal', !!q('.gm-settings-modal'));
+    assert('modal version shown', q('.gm-set-about') && q('.gm-set-about').textContent.indexOf('v0.1.0') >= 0, q('.gm-set-about') && q('.gm-set-about').textContent);
     const selects = qa('.gm-settings-modal select');
     assert('settings modal has three selects', selects.length === 3, 'n=' + selects.length);
     selects[1].value = 'full';

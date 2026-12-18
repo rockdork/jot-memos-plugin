@@ -47,7 +47,7 @@
 
 ### 上架 Mira 市场（后续）
 
-推到公开 GitHub 仓库 → 打 `mira-plugin` topic → 打版本 tag → `mirasim-publish plugin submit`。市场每个第三方版本都有人工审核。
+推到公开 GitHub 仓库 → 打 `mira-plugin` topic → 打版本 tag → `mirasim-publish plugin submit`。市场每个第三方版本都有人工审核。当前版本 `0.1.0`，后续每次更新递增末位（`0.1.1`、`0.1.2`……），tag 必须与 `plugin.json` 的 `version` 一致。
 
 ## 怎么用
 
