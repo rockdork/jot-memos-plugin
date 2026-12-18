@@ -16,7 +16,7 @@
   --gm-muted: var(--muted-foreground, #78787f);
   --gm-faint: color-mix(in srgb, var(--gm-muted) 72%, transparent);
   --gm-hover: color-mix(in srgb, var(--gm-fg) 8%, transparent);
-  --gm-on-primary: #ffffff;
+  --gm-on-primary: var(--primary-foreground, #ffffff);
   --gm-yellow: #e7b416;
   --gm-red: #dc4c4c;
   --gm-font: var(--font-sans, -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif);
@@ -1753,6 +1753,10 @@ input.gm-folder-input {
 .gm-modal.gm-share-modal .gm-share-btn.mod-accent:hover {
   background: var(--gm-primary-hover);
 }
+
+
+/* 红色危险按钮固定用白字：Mira 深色主题的 --primary-foreground 是近黑色 */
+.gm-modal.gm-confirm-modal .gm-confirm-btns button.mod-warning { color: #ffffff; }
 
 </style>
 </head>
