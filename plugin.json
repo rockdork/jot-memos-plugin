@@ -27,7 +27,7 @@
                 "id": "send-memos",
                 "title": "Send memos",
                 "titleZh": "发送小记",
-                "prompt": "下面是我从「小记」里选出的内容，请先阅读，再按你的判断帮我整理或回应。\n\n{selection}"
+                "prompt": "来自「小记」：\n\n{selection}"
               }
             ]
           }
