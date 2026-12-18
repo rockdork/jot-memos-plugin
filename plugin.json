@@ -1,6 +1,6 @@
 {
   "name": "jot-memos",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "Quick-capture inspiration memos in the Mira inbox: #tags, search, pin, archive, edit in place, share as image. Data stays in local plugin storage.",
   "extensions": {
     "pro.mira": {

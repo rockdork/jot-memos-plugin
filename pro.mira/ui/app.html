@@ -4021,6 +4021,28 @@ window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\"
       }
 
       const actions = foot.createDiv({ cls: "gm-card-actions" });
+      if (!this.showArchived) {
+        this.addCardBtn(
+          actions,
+          m.pinned ? "pin-off" : "pin",
+          m.pinned ? t("取消置顶", "Unpin") : t("置顶", "Pin"),
+          m.pinned,
+          async () => {
+            const ok = await this.toggleMemoPin(m);
+            if (ok) this.rerenderKeepScroll();
+          }
+        );
+      }
+      this.addCardBtn(
+        actions,
+        this.showArchived ? "rotate-ccw" : "archive",
+        this.showArchived ? t("取消归档", "Unarchive") : t("归档", "Archive"),
+        false,
+        async () => {
+          const ok = await this.toggleMemoArchive(m);
+          if (ok) this.rerenderKeepScroll();
+        }
+      );
       const moreBtn = this.addCardBtn(
         actions,
         "more-horizontal",
@@ -4047,24 +4069,6 @@ window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\"
         if (extraCls) item.classList.add(extraCls);
         return item;
       };
-      if (!this.showArchived) {
-        addItem(
-          memo.pinned ? "pin-off" : "pin",
-          memo.pinned ? t("取消置顶", "Unpin") : t("置顶", "Pin"),
-          async () => {
-            const ok = await this.toggleMemoPin(memo);
-            if (ok) this.rerenderKeepScroll();
-          }
-        );
-      }
-      addItem(
-        this.showArchived ? "rotate-ccw" : "archive",
-        this.showArchived ? t("取消归档", "Unarchive") : t("归档", "Archive"),
-        async () => {
-          const ok = await this.toggleMemoArchive(memo);
-          if (ok) this.rerenderKeepScroll();
-        }
-      );
       addItem("share-2", t("分享为图片", "Share as image"), () => {
         this.openShareMemo(memo);
       });

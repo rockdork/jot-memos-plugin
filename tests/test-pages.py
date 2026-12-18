@@ -128,9 +128,9 @@ APP_CORE = r"""
     assert('task toggled in storage', allMemos().some(m => (m.body || '').indexOf('[x] 待办') >= 0), JSON.stringify(allMemos().map(m => m.body)));
 
     const card1 = qa('.gm-card').find(c => c.textContent.indexOf('第一条') >= 0);
-    assert('single more button per card', card1.querySelectorAll('.gm-card-actions button').length === 1, 'n=' + card1.querySelectorAll('.gm-card-actions button').length);
-    const pinBtn = await cardMenu(card1, '置顶');
-    assert('pin menu item exists', !!pinBtn);
+    assert('card shows pin, archive and more outside menu', card1.querySelectorAll('.gm-card-actions button').length === 3, 'n=' + card1.querySelectorAll('.gm-card-actions button').length);
+    const pinBtn = card1.querySelector('button[aria-label="置顶"]');
+    assert('pin button outside menu', !!pinBtn);
     pinBtn.click();
     await wait(250);
     assert('pinned in storage', allMemos().some(m => m.pinned === true && m.body.indexOf('第一条') >= 0));
@@ -149,14 +149,15 @@ APP_CORE = r"""
     await wait(50);
 
     const card2 = qa('.gm-card').find(c => c.textContent.indexOf('第二条') >= 0);
-    (await cardMenu(card2, '归档')).click();
+    assert('archive button outside menu', !!card2.querySelector('button[aria-label="归档"]'));
+    card2.querySelector('button[aria-label="归档"]').click();
     await wait(250);
     assert('archived in storage', allMemos().some(m => m.archived === true && m.body.indexOf('第二条') >= 0));
     assert('active list now 1', qa('.gm-card').length === 1, 'cards=' + qa('.gm-card').length);
     q('.gm-actions button[aria-label="查看归档"]').click();
     await wait(100);
     assert('archive view shows 1', qa('.gm-card').length === 1, 'cards=' + qa('.gm-card').length);
-    (await cardMenu(qa('.gm-card')[0], '取消归档')).click();
+    qa('.gm-card')[0].querySelector('button[aria-label="取消归档"]').click();
     await wait(250);
     assert('unarchived', allMemos().every(m => m.archived !== true));
     q('.gm-actions button[aria-label="返回小记"]').click();
