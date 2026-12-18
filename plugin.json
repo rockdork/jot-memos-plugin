@@ -1,7 +1,7 @@
 {
   "name": "jot-memos",
   "version": "0.1.0",
-  "description": "Quick-capture inspiration memos in the Mira inbox: #tags, search, pin, archive, edit in place, share as image, and send selected memos to the current session’s agent (session:prompt). Memo data stays in local plugin storage.",
+  "description": "Quick-capture memos from the Mira inbox: #tags, search, pin, archive, edit in place, share as image, and send selected memos to the current session’s agent. All memo data stays in local plugin storage.",
   "extensions": {
     "pro.mira": {
       "apiVersion": 1,

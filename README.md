@@ -20,6 +20,12 @@
 - **发给当前会话的智能体**：同一个「小记」面板在会话里打开时，标题栏会多一个「发给智能体」按钮；点击后直接在小记列表里勾选一条或多条，点底部「发给智能体」带固定模板发进当前会话。每条卡片本身也有一个「发送智能体」操作，点一下就把这条单独发进当前会话。内容上限 4000 字，超限会拦截并提示。只有一个插件、一个入口。
 - **权限最小化**：只申请 `session:prompt`（高风险，上架时市场人工复核）；不需要 `session:read`、`artifact:*`、`net` 或 `host:run`，不使用时和零权限插件一样只读写 `space.storage`。
 
+## 权限与数据说明
+
+- 唯一权限 `session:prompt` 只用于用户点击「发给智能体」或「发送智能体」时，通过固定模板把所选小记正文（单次最多 4000 字）发进当前会话。
+- 不读取会话标题、历史消息或智能体信息，不申请 `session:read`；不点击不会发送。
+- 小记、设置与草稿只存放在本机 `space.storage`，不联网、不上传；备份文件由用户主动导出到本机。
+
 ## 安装
 
 需要 Mira 已开启插件功能（Settings › Plugins 里有 Mira plugins 分页）。
@@ -45,9 +51,15 @@
 /Users/shizhu/.mirasim/bin/mirasim ui-cli call installPlugin --args '{"source":"/Users/shizhu/Projects/jot-memos-mira/dist-plugin"}'
 ```
 
-### 上架 Mira 市场（后续）
+### 上架 Mira 市场
 
-推到公开 GitHub 仓库 → 打 `mira-plugin` topic → 打版本 tag → `mirasim-publish plugin submit`。市场每个第三方版本都有人工审核。当前版本 `0.1.0`，后续每次更新递增末位（`0.1.1`、`0.1.2`……），tag 必须与 `plugin.json` 的 `version` 一致。
+1. 在 GitHub 建公开仓库并推上去（仓库根目录即有 `plugin.json`）。
+2. 加仓库 topic：`mira-plugin`。
+3. 打与 `plugin.json` 版本一致的 tag 并推送：`git tag v0.1.0 && git push origin v0.1.0`。
+4. 提交给市场读取：`~/.mirasim/bin/mirasim-publish plugin submit`。
+5. 用 `~/.mirasim/bin/mirasim-publish plugin status` 跟进结果（没有通知，人工审核，无自动通过）。
+
+只读取最新版本 tag；当前版本 `0.1.0`，后续每次更新递增末位（`0.1.1`、`0.1.2`……）并同步新 tag。
 
 ## 怎么用
 
