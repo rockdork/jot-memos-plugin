@@ -3924,6 +3924,44 @@ window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\"
       return t("发送失败：", "Send failed: ") + ((e && e.message) || e);
     }
 
+    async sendMemo(memo) {
+      if (this._sendingMemo || !memo || memo.archived) return;
+      if (!this.isSessionBound()) {
+        this._sessionUnavailable = true;
+        this._sessionBound = false;
+        this.render();
+        toast(this.sendErrorMessage({ code: "no_session" }));
+        return;
+      }
+      const text = String(memo.body || "").trim();
+      if (!text) {
+        toast(t("这条小记是空的", "This memo is empty"));
+        return;
+      }
+      if (text.length > 4000) {
+        toast(t("超过 4000 字，无法发送", "Over 4,000 chars — cannot send"));
+        return;
+      }
+      if (!(window.space && space.session && typeof space.session.send === "function")) {
+        toast(t("当前版本的 Mira 不支持发送到会话。", "This Mira version cannot send to a session."));
+        return;
+      }
+      this._sendingMemo = true;
+      try {
+        await space.session.send("send-memos", text);
+        this._sendingMemo = false;
+        toast(t("已发送到当前会话", "Sent to the current session"));
+      } catch (e) {
+        this._sendingMemo = false;
+        if (e && e.code === "no_session") {
+          this._sessionUnavailable = true;
+          this._sessionBound = false;
+          this.render();
+        }
+        toast(this.sendErrorMessage(e));
+      }
+    }
+
     async sendSelectedMemos() {
       if (this._sendingMemo || !this._sessionBound || !this.sendMode || !this.selectedMemoIds.size) return;
       const text = this.selectedSendText();
@@ -4383,6 +4421,15 @@ window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\"
           if (ok) this.rerenderKeepScroll();
         }
       );
+      if (!this.showArchived && this._sessionBound && !this.sendMode) {
+        this.addCardBtn(
+          actions,
+          "send",
+          t("发送智能体", "Send to agent"),
+          false,
+          () => this.sendMemo(m)
+        );
+      }
       const moreBtn = this.addCardBtn(
         actions,
         "more-horizontal",

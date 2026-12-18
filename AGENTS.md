@@ -18,7 +18,7 @@ tests/test-pages.py         无头 Chrome 回归（桩 space.storage / space.ses
 - 页面运行在沙箱 iframe：禁止 localStorage / sessionStorage / alert / confirm / prompt / 外部 CDN / 网络请求。
 - 数据只走 `space.storage`（KV，值 ≤ 256 KB）。key 前缀固定 `jot-memos:`，memo 一 key 一条。
 - 权限最小化：只声明 `session:prompt`（会话内小记面板发消息），不声明 `session:read`、`artifact:*`、`net`、`host:run`。
-- 只有一个 app 入口 `memos`（`scope: session`）：绑定会话时显示「发给智能体」选择模式，未绑定会话时按普通面板工作且隐藏发送入口。只发给当前绑定会话，不提供选 bot / 智能体列表；发送内容必须来自固定 prompt 模板，`selection` 上限 4000 字符。
+- 只有一个 app 入口 `memos`（`scope: session`）：绑定会话时标题栏显示「发给智能体」选择模式，每张卡片操作区也显示「发送智能体」单条发送按钮；未绑定会话时按普通面板工作且隐藏发送入口。只发给当前绑定会话，不提供选 bot / 智能体列表；发送内容必须来自固定 prompt 模板，`selection` 上限 4000 字符。
 - 文案中英双语，走各页顶部 `t(zh, en)`；语言偏好存 `jot-memos:settings.language`。
 - 插件 `name` 与仓库名不含 `mira` 品牌词限制：清单 `name` 固定 `jot-memos`，不要改。
 

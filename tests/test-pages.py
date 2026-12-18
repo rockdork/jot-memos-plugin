@@ -139,7 +139,7 @@ APP_CORE = r"""
     assert('task toggled in storage', allMemos().some(m => (m.body || '').indexOf('[x] 待办') >= 0), JSON.stringify(allMemos().map(m => m.body)));
 
     const card1 = qa('.gm-card').find(c => c.textContent.indexOf('第一条') >= 0);
-    assert('card shows pin, archive and more outside menu', card1.querySelectorAll('.gm-card-actions button').length === 3, 'n=' + card1.querySelectorAll('.gm-card-actions button').length);
+    assert('card shows pin, archive, send and more outside menu', card1.querySelectorAll('.gm-card-actions button').length === 4, 'n=' + card1.querySelectorAll('.gm-card-actions button').length);
     const pinBtn = card1.querySelector('button[aria-label="置顶"]');
     assert('pin button outside menu', !!pinBtn);
     pinBtn.click();
@@ -488,6 +488,31 @@ SEND_TEST = r"""
     assert('send no_session exits mode and hides button', q('.gm-send-bar').style.display === 'none' && q('.gm-actions button[aria-label="发给智能体"]').style.display === 'none');
 """
 
+CARD_SEND_TEST = r"""
+    await wait(350);
+    const cards = qa('.gm-card');
+    assert('each active card has single send action', cards.length === 2 && cards.every(c => !!c.querySelector('button[aria-label="发送智能体"]')));
+    const shortCard = cards.find(c => c.textContent.indexOf('第一条小记') >= 0);
+    const longCard = cards.find(c => c.textContent.indexOf('超长') >= 0);
+    shortCard.querySelector('button[aria-label="发送智能体"]').click();
+    await wait(100);
+    assert('single card send uses prompt id', window.__sessionCalls.length === 1 && window.__sessionCalls[0].id === 'send-memos', JSON.stringify(window.__sessionCalls));
+    assert('single card sends only its body', window.__sessionCalls[0].selection === '第一条小记 #测试', window.__sessionCalls[0].selection);
+    assert('single card send toast', window.__toasts.some(t => /已发送到当前会话/.test(t)), JSON.stringify(window.__toasts));
+    assert('single card send stays in normal mode', qa('.gm-card-check').length === 0 && q('.gm-send-bar').style.display === 'none');
+    longCard.querySelector('button[aria-label="发送智能体"]').click();
+    await wait(80);
+    assert('single card blocks over 4000 chars', window.__sessionCalls.length === 1 && window.__toasts.some(t => /4000/.test(t)), JSON.stringify(window.__toasts));
+    q('.gm-actions button[aria-label="发给智能体"]').click();
+    await wait(80);
+    assert('send mode hides per-card send', qa('button[aria-label="发送智能体"]').length === 0);
+    q('.gm-send-cancel').click();
+    await wait(60);
+    q('.gm-actions button[aria-label="查看归档"]').click();
+    await wait(100);
+    assert('archived cards have no send action', qa('.gm-card button[aria-label="发送智能体"]').length === 0 && qa('.gm-card').length === 1);
+"""
+
 SEND_UNBOUND = r"""
     await wait(350);
     const sendBtn = q('.gm-actions button[aria-label="发给智能体"]');
@@ -496,6 +521,7 @@ SEND_UNBOUND = r"""
     assert('unbound has no checkboxes', qa('.gm-card-check').length === 0);
     assert('unbound send bar hidden', q('.gm-send-bar').style.display === 'none');
     assert('unbound no send calls', window.__sessionCalls.length === 0);
+    assert('unbound hides per-card send', qa('.gm-card button[aria-label="发送智能体"]').length === 0);
 """
 
 LIST_MARK_TEST = r"""
@@ -617,6 +643,12 @@ def main():
             "jot-memos:settings": {"language": "zh", "lastBackupAt": 9999999999999},
             "jot-memos:memo:20261218-100000-aaaaaa": {"id": "20261218-100000-aaaaaa", "createdMs": 1766010000000, "body": "未绑定会话也能用主面板", "pinned": True, "archived": False},
         }, SEND_UNBOUND),
+        ("send single card", "app.html", {
+            "jot-memos:settings": {"language": "zh", "lastBackupAt": 9999999999999},
+            "jot-memos:memo:20261218-100000-aaaaaa": {"id": "20261218-100000-aaaaaa", "createdMs": 1766010000000, "body": "第一条小记 #测试", "pinned": False, "archived": False},
+            "jot-memos:memo:20261218-100100-bbbbbb": {"id": "20261218-100100-bbbbbb", "createdMs": 1766010060000, "body": "超长" + "很长" * 2100, "pinned": False, "archived": False},
+            "jot-memos:memo:20261218-100200-cccccc": {"id": "20261218-100200-cccccc", "createdMs": 1766010120000, "body": "归档小记", "pinned": False, "archived": True},
+        }, CARD_SEND_TEST),
         ("list marker color", "app.html", {
             "jot-memos:settings": {"language": "zh"},
             "jot-memos:memo:20261218-100000-aaaaaa": {"id": "20261218-100000-aaaaaa", "createdMs": 1766010000000, "body": "1. 第一项\n2. 第二项", "pinned": False, "archived": False},
