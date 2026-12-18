@@ -1755,6 +1755,23 @@ input.gm-folder-input {
 }
 
 
+/* 弹窗右上角关闭按钮（Mira 里的弹窗没有 Obsidian 自带的关闭叉） */
+.gm-modal-x {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  color: var(--gm-muted);
+  cursor: pointer;
+}
+.gm-modal-x:hover { background: var(--gm-hover); color: var(--gm-fg); }
+.gm-modal-x svg { width: 16px; height: 16px; }
+.gm-share-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.gm-modal-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+.gm-modal-head .gm-modal-title { margin-bottom: 0; }
 /* 红色危险按钮固定用白字：Mira 深色主题的 --primary-foreground 是近黑色 */
 .gm-modal.gm-confirm-modal .gm-confirm-btns button.mod-warning { color: #ffffff; }
 /* 删除后的撤销条（挂在 body 下，不在 .gm-view 内） */
@@ -3984,7 +4001,14 @@ window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\"
           canvas = null;
         },
       });
-      modal.box.createDiv({ cls: "gm-share-head" }).createDiv({ cls: "gm-share-title", text: t("分享", "Share") });
+      const shareHead = modal.box.createDiv({ cls: "gm-share-head" });
+      shareHead.createDiv({ cls: "gm-share-title", text: t("分享", "Share") });
+      const shareClose = shareHead.createEl("button", {
+        cls: "gm-modal-x",
+        attr: { type: "button", "aria-label": t("关闭", "Close"), title: t("关闭", "Close") },
+      });
+      setIcon(shareClose, "x");
+      shareClose.addEventListener("click", () => modal.close());
 
       const tplRow = modal.box.createDiv({ cls: "gm-share-templates" });
       const tplButtons = [];
@@ -4082,7 +4106,14 @@ window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\"
         },
       ];
       const modal = openModal("gm-shortcuts-modal");
-      modal.box.createDiv({ cls: "gm-modal-title", text: t("快捷键", "Shortcuts") });
+      const scHead = modal.box.createDiv({ cls: "gm-modal-head" });
+      scHead.createDiv({ cls: "gm-modal-title", text: t("快捷键", "Shortcuts") });
+      const scClose = scHead.createEl("button", {
+        cls: "gm-modal-x",
+        attr: { type: "button", "aria-label": t("关闭", "Close"), title: t("关闭", "Close") },
+      });
+      setIcon(scClose, "x");
+      scClose.addEventListener("click", () => modal.close());
       const body = modal.box.createDiv({ cls: "gm-shortcuts" });
       for (const group of groups) {
         const sec = body.createDiv({ cls: "gm-shortcuts-group" });
@@ -4097,7 +4128,7 @@ window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\"
       const foot = modal.box.createDiv({ cls: "gm-shortcuts-foot" });
       foot.createDiv({
         cls: "gm-shortcuts-tip",
-        text: t("点击右上角更多菜单，或按 Esc 关闭。", "Open from the More menu; press Esc to close."),
+        text: t("点击右上角 × 或按 Esc 关闭。", "Click × in the top right or press Esc to close."),
       });
     }
 

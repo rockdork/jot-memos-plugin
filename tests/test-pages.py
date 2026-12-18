@@ -165,6 +165,13 @@ APP_CORE = r"""
     qa('.gm-card')[0].querySelector('button[aria-label="分享为图片"]').click();
     await wait(200);
     assert('share modal open', !!q('.gm-share-modal'));
+    const shareX = q('.gm-share-modal .gm-modal-x');
+    assert('share close button exists', !!shareX, 'no close button');
+    shareX.click();
+    await wait(80);
+    assert('share close button works', !q('.gm-share-modal'));
+    qa('.gm-card')[0].querySelector('button[aria-label="分享为图片"]').click();
+    await wait(200);
     const canvas = q('.gm-share-canvas');
     assert('share canvas 1080', canvas && canvas.width === 1080, canvas && (canvas.width + 'x' + canvas.height));
     const tpls = qa('.gm-share-tpl');
