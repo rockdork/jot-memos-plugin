@@ -400,7 +400,7 @@ SETTINGS_TEST = r"""
     assert('status fresh after export', q('.st-backup-status') && !q('.st-backup-status').classList.contains('is-warn'), q('.st-backup-status') && q('.st-backup-status').textContent);
 
     const paste = q('.st-paste');
-    const importBtn = qa('button.st-btn').find(b => /Import pasted text/.test(b.textContent));
+    const importBtn = qa('button.st-btn').find(b => /Import text/.test(b.textContent));
     const memosNow = () => Array.from(window.__store.entries()).filter(([k]) => k.indexOf('jot-memos:memo:') === 0).map(([, v]) => v);
     paste.value = JSON.stringify({ app: 'jot-memos', format: 1, memos: [
       { createdMs: 1766000000000, body: '导入的一条 #测试', pinned: true, archived: false },
@@ -682,7 +682,7 @@ SETTINGS_MODAL_TEST = r"""
     assert('export from modal marks backup', st3 && st3.lastBackupAt > 0, JSON.stringify(st3));
     const paste = q('.gm-set-paste');
     paste.value = '<!-- memo:{"createdMs":1766010000000,"pinned":false,"archived":false} -->\n原有小记 #测试\n\n<!-- memo:{"createdMs":1766011000000,"pinned":false,"archived":false} -->\n导入的新小记 #导入\n';
-    const importBtn = qa('.gm-settings-modal button').find(b => b.textContent.trim() === '导入粘贴内容');
+    const importBtn = qa('.gm-settings-modal button').find(b => b.textContent.trim() === '导入文本');
     importBtn.click();
     await wait(400);
     const memos = () => Array.from(window.__store.entries()).filter(([k]) => k.indexOf('jot-memos:memo:') === 0).map(([, v]) => v);

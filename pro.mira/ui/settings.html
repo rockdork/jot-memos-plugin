@@ -89,7 +89,7 @@ body { overflow-y: auto; }
 .st-h1 { font-size: 18px; font-weight: 650; margin: 0 0 4px; color: var(--gm-fg); }
 .st-h2 { font-size: 13px; font-weight: 600; margin: 16px 0 2px; color: var(--gm-muted); letter-spacing: .02em; }
 .st-h3 { font-size: 12px; font-weight: 600; margin: 8px 0 0; color: var(--gm-muted); }
-.st-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 12px; border: 1px solid color-mix(in srgb, var(--gm-border) 75%, transparent); border-radius: 10px; background: var(--gm-card); }
+.st-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 12px; border: 1px solid color-mix(in srgb, var(--gm-border) 75%, transparent); border-radius: 10px; background: light-dark(#ffffff, var(--gm-card)); }
 .st-row-text { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .st-row-title { font-size: 13px; font-weight: 500; color: var(--gm-fg); }
 .st-row-desc { font-size: 11.5px; line-height: 1.45; color: var(--gm-muted); }
@@ -104,8 +104,10 @@ body { overflow-y: auto; }
 .st-btn:hover { background: var(--gm-hover); }
 .st-root > .st-btn { align-self: flex-start; }
 .st-file { font-size: 12px; color: var(--gm-muted); border: none; background: transparent; padding: 0; max-width: 100%; }
-.st-paste { width: 100%; min-height: 84px; padding: 8px 10px; border: 1px solid var(--gm-border); border-radius: 8px; background: var(--gm-bg); color: var(--gm-fg); font-size: 12px; line-height: 1.5; resize: vertical; outline: none; }
+.st-paste { width: 100%; min-height: 68px; padding: 8px 10px; border: 1px solid var(--gm-border); border-radius: 8px; background: light-dark(#ffffff, var(--gm-card)); color: var(--gm-fg); font-size: 12px; line-height: 1.5; resize: vertical; outline: none; }
+.st-paste::placeholder { color: var(--gm-faint); }
 .st-paste:focus { border-color: var(--gm-primary); }
+.st-foot { margin-top: 10px; font-size: 11px; color: var(--gm-faint); }
 
 </style>
 </head>
@@ -121,7 +123,6 @@ body { overflow-y: auto; }
     settings: "jot-memos:settings",
   };
   const VERSION = "0.3.0";
-  const REPO_URL = "https://github.com/rockdork/jot-memos-mira";
   const SHARE_TEMPLATES = [
     { id: "paper", zh: "纸白", en: "Paper" },
     { id: "warm", zh: "暖纸", en: "Warm Paper" },
@@ -398,21 +399,15 @@ body { overflow-y: auto; }
 
   function backupStatusText() {
     if (!hasMemos) {
-      return t(
-        "还没有小记。记下几条后再回来导出备份。",
-        "No memos yet. Come back and export a backup once you have written some."
-      );
+      return t("还没有小记", "No memos yet");
     }
     if (!settings.lastBackupAt) {
-      return t(
-        "还没有备份过。数据只存在本机，建议导出一次。",
-        "Never backed up yet. Data lives only on this computer — export a backup."
-      );
+      return t("未备份，数据只在本机", "Not backed up — data is local only");
     }
     const base = t("上次备份：" + fmtBackupTime(settings.lastBackupAt), "Last backup: " + fmtBackupTime(settings.lastBackupAt));
     if (backupStatusWarn()) {
       const days = Math.floor((Date.now() - settings.lastBackupAt) / 86400000);
-      return base + t("（已 " + days + " 天没备份，建议再导出一次）", " (" + days + " days ago — export again)");
+      return base + t(" · 已 " + days + " 天", " · " + days + " days ago");
     }
     return base;
   }
@@ -433,7 +428,7 @@ body { overflow-y: auto; }
     root.appendChild(
       makeRow(
         t("界面语言", "Interface language"),
-        t("默认跟随 Mira 的语言，也可手动指定。", "Follows Mira's language by default; you can also force one."),
+        "",
         makeSelect(
           [
             { value: "auto", label: t("自动", "Auto") },
@@ -451,8 +446,8 @@ body { overflow-y: auto; }
     );
     root.appendChild(
       makeRow(
-        t("默认展示方式", "Default card display"),
-        t("与小记面板右上角菜单同步。", "Synced with the panel's More menu."),
+        t("默认展示", "Default card display"),
+        "",
         makeSelect(
           [
             { value: "collapse", label: t("默认收起", "Collapsed by default") },
@@ -469,7 +464,7 @@ body { overflow-y: auto; }
     root.appendChild(
       makeRow(
         t("默认分享模板", "Default share template"),
-        t("分享为图片时默认选中的样式。", "The style pre-selected when sharing a memo as an image."),
+        "",
         makeSelect(
           SHARE_TEMPLATES.map((x) => ({ value: x.id, label: t(x.zh, x.en) })),
           settings.shareTemplate,
@@ -481,17 +476,7 @@ body { overflow-y: auto; }
       )
     );
 
-    root.appendChild(el("h2", "st-h2", t("数据备份", "Backup")));
-    const dataDesc = el(
-      "div",
-      "st-desc",
-      t(
-        "小记保存在本机 Mira 的插件存储里。可以导出 JSON / Markdown 备份；导入会追加新小记，自动跳过已存在（同正文同时间）的条目。",
-        "Memos live in this computer's plugin storage. Export JSON / Markdown as a backup; import appends new memos and skips duplicates (same body and time)."
-      )
-    );
-    root.appendChild(dataDesc);
-
+    root.appendChild(el("h2", "st-h2", t("数据", "Data")));
     const statusEl = el("div", "st-backup-status");
     root.appendChild(statusEl);
     const updateBackupStatus = () => {
@@ -503,9 +488,33 @@ body { overflow-y: auto; }
     const btnRow = el("div", "st-btn-row");
     const exportJsonBtn = el("button", "st-btn", t("导出 JSON", "Export JSON"));
     const exportMdBtn = el("button", "st-btn", t("导出 Markdown", "Export Markdown"));
+    const fileInput = document.createElement("input");
+    fileInput.type = "file";
+    fileInput.accept = ".json,.md,application/json,text/markdown,text/plain";
+    fileInput.className = "st-file";
+    fileInput.style.display = "none";
+    const importFileBtn = el("button", "st-btn", t("导入文件", "Import file"));
     btnRow.appendChild(exportJsonBtn);
     btnRow.appendChild(exportMdBtn);
+    btnRow.appendChild(importFileBtn);
     root.appendChild(btnRow);
+    root.appendChild(fileInput);
+    importFileBtn.addEventListener("click", () => fileInput.click());
+    fileInput.addEventListener("change", async () => {
+      const f = fileInput.files && fileInput.files[0];
+      if (!f) return;
+      try {
+        const text = await f.text();
+        const ok = await handleImportText(text);
+        if (ok) {
+          hasMemos = (await loadMemos()).length > 0;
+          updateBackupStatus();
+        }
+      } catch (e) {
+        toast(t("读取文件失败", "Failed to read the file"));
+      }
+      fileInput.value = "";
+    });
 
     const afterExport = async (memos) => {
       settings.lastBackupAt = Date.now();
@@ -536,34 +545,12 @@ body { overflow-y: auto; }
       await afterExport(memos);
     });
 
-    root.appendChild(el("h3", "st-h3", t("导入备份", "Import backup")));
-    const fileInput = document.createElement("input");
-    fileInput.type = "file";
-    fileInput.accept = ".json,.md,application/json,text/markdown,text/plain";
-    fileInput.className = "st-file";
-    fileInput.addEventListener("change", async () => {
-      const f = fileInput.files && fileInput.files[0];
-      if (!f) return;
-      try {
-        const text = await f.text();
-        const ok = await handleImportText(text);
-        if (ok) {
-          hasMemos = (await loadMemos()).length > 0;
-          updateBackupStatus();
-        }
-      } catch (e) {
-        toast(t("读取文件失败", "Failed to read the file"));
-      }
-      fileInput.value = "";
-    });
-    root.appendChild(fileInput);
-
     const pasteArea = document.createElement("textarea");
     pasteArea.className = "st-paste";
-    pasteArea.rows = 4;
-    pasteArea.placeholder = t("或把导出的 JSON 文本粘贴到这里", "Or paste the exported JSON text here");
+    pasteArea.rows = 3;
+    pasteArea.placeholder = t("粘贴备份文本…", "Paste backup text…");
     root.appendChild(pasteArea);
-    const importPasteBtn = el("button", "st-btn", t("导入粘贴内容", "Import pasted text"));
+    const importPasteBtn = el("button", "st-btn", t("导入文本", "Import text"));
     importPasteBtn.addEventListener("click", async () => {
       const text = pasteArea.value.trim();
       if (!text) {
@@ -579,9 +566,7 @@ body { overflow-y: auto; }
     });
     root.appendChild(importPasteBtn);
 
-    root.appendChild(el("h2", "st-h2", t("关于", "About")));
-    root.appendChild(el("div", "st-desc", t("小记 · 速记灵感收件箱，数据只保存在本机插件存储。", "Jot Memos · quick-capture inspiration inbox. Data stays in local plugin storage.")));
-    root.appendChild(el("div", "st-desc", t("版本 ", "Version ") + VERSION + " · GitHub: " + REPO_URL));
+    root.appendChild(el("div", "st-foot", "v" + VERSION));
   }
 
   async function handleImportText(text) {
