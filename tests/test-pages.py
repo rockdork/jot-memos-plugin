@@ -479,6 +479,18 @@ AGENT_UNBOUND = r"""
     assert('unbound no send calls', window.__sessionCalls.length === 0);
 """
 
+LIST_MARK_TEST = r"""
+    await wait(350);
+    const rendered = q('.gm-md-marker');
+    const renderedColor = getComputedStyle(rendered).color;
+    q('.gm-card').dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+    await wait(150);
+    const marks = qa('.gm-card-editor .gm-editor-list-mark');
+    assert('ordered markers highlighted while editing', marks.length === 2, marks.length);
+    assert('editor marker color matches rendered card', marks.every(m => getComputedStyle(m).color === renderedColor), marks.map(m => getComputedStyle(m).color).join(',') + ' vs ' + renderedColor);
+    assert('editor marker fully opaque', marks.every(m => getComputedStyle(m).opacity === '1'));
+"""
+
 
 def run_suite(title, page, store, body):
     harness = (
@@ -548,6 +560,10 @@ def main():
             "jot-memos:memo:20261218-100200-cccccc": {"id": "20261218-100200-cccccc", "createdMs": 1766010120000, "body": "超长" + "很长" * 2100, "pinned": False, "archived": False},
             "jot-memos:memo:20261218-100300-dddddd": {"id": "20261218-100300-dddddd", "createdMs": 1766010180000, "body": "归档的不该出现", "pinned": False, "archived": True},
         }, AGENT_TEST),
+        ("list marker color", "app.html", {
+            "jot-memos:settings": {"language": "zh"},
+            "jot-memos:memo:20261218-100000-aaaaaa": {"id": "20261218-100000-aaaaaa", "createdMs": 1766010000000, "body": "1. 第一项\n2. 第二项", "pinned": False, "archived": False},
+        }, LIST_MARK_TEST),
         ("agent unbound", "agent.html", {
             "__unbound": True,
             "jot-memos:settings": {"language": "zh"},
