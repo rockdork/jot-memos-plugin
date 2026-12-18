@@ -316,6 +316,20 @@ APP_EXTRA = r"""
     hoverMenu.dispatchEvent(new MouseEvent('mouseleave'));
     await wait(320);
     assert('card menu closes after pointer leaves', !q('.gm-card-menu'));
+
+    hoverCard.querySelector('button[aria-label="更多操作"]').click();
+    await wait(60);
+    const editItem = qa('.gm-card-menu .gm-more-item').find((b) => b.textContent.trim() === '编辑');
+    assert('edit item in card menu', !!editItem);
+    editItem.click();
+    await wait(180);
+    const editInput = q('.gm-card-editor-input');
+    assert('edit menu opens editor', !!editInput && editInput.value.indexOf('普通小记') >= 0, editInput && editInput.value);
+    assert('card menu closed after edit', !q('.gm-card-menu'));
+    const cancelEditBtn = qa('.gm-edit-btn').find((b) => b.textContent.trim() === '取消');
+    cancelEditBtn.click();
+    await wait(120);
+    assert('cancel closes editor', !q('.gm-card-editor-input'));
 """
 
 APP_FRESH_BACKUP = r"""
