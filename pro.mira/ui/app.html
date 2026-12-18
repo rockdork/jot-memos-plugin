@@ -1755,6 +1755,18 @@ input.gm-folder-input {
 }
 
 
+/* 卡片「更多操作」菜单：单按钮收口置顶/归档/分享/删除 */
+.gm-more-menu.gm-card-menu {
+  position: fixed;
+  top: auto;
+  right: auto;
+  z-index: 9400;
+  min-width: 156px;
+}
+.gm-card-menu button.gm-more-item.is-danger,
+.gm-card-menu button.gm-more-item.is-danger .gm-more-item-icon { color: var(--gm-red); }
+.gm-card-menu button.gm-more-item.is-danger:hover { background: color-mix(in srgb, var(--gm-red) 14%, transparent); }
+.gm-card-btn.is-open { background: var(--gm-hover); color: var(--gm-fg); }
 /* 弹窗右上角关闭按钮（Mira 里的弹窗没有 Obsidian 自带的关闭叉） */
 .gm-modal-x {
   flex: 0 0 auto;
@@ -3609,6 +3621,7 @@ window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\"
     }
 
     render() {
+      this.closeCardMenu();
       const prevTagScrollLeft = this.tagScrollEl ? this.tagScrollEl.scrollLeft : 0;
       const all = this.memos || [];
       const pool = all.filter((m) => !!m.archived === this.showArchived);
@@ -3934,36 +3947,97 @@ window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\"
       }
 
       const actions = foot.createDiv({ cls: "gm-card-actions" });
-
-      if (!this.showArchived) {
-        this.addCardBtn(actions, m.pinned ? "pin-off" : "pin", m.pinned ? t("取消置顶", "Unpin") : t("置顶", "Pin"), m.pinned, async () => {
-          const ok = await this.toggleMemoPin(m);
-          if (ok) this.rerenderKeepScroll();
-        });
-      }
-      this.addCardBtn(
+      const moreBtn = this.addCardBtn(
         actions,
+        "more-horizontal",
+        t("更多操作", "More actions"),
+        false,
+        () => this.toggleCardMenu(m, moreBtn)
+      );
+      moreBtn.classList.add("gm-card-more");
+    }
+
+    toggleCardMenu(memo, anchor) {
+      if (this._cardMenu && this._cardMenuAnchor === anchor) {
+        this.closeCardMenu();
+        return;
+      }
+      this.closeCardMenu();
+      this.closeMoreMenu();
+      const menu = document.body.createDiv({ cls: "gm-more-menu gm-card-menu is-open" });
+      const addItem = (icon, label, fn, extraCls) => {
+        const item = this.makeMoreItem(menu, icon, label, () => {
+          this.closeCardMenu();
+          fn();
+        });
+        if (extraCls) item.classList.add(extraCls);
+        return item;
+      };
+      if (!this.showArchived) {
+        addItem(
+          memo.pinned ? "pin-off" : "pin",
+          memo.pinned ? t("取消置顶", "Unpin") : t("置顶", "Pin"),
+          async () => {
+            const ok = await this.toggleMemoPin(memo);
+            if (ok) this.rerenderKeepScroll();
+          }
+        );
+      }
+      addItem(
         this.showArchived ? "rotate-ccw" : "archive",
         this.showArchived ? t("取消归档", "Unarchive") : t("归档", "Archive"),
-        false,
         async () => {
-          const ok = await this.toggleMemoArchive(m);
+          const ok = await this.toggleMemoArchive(memo);
           if (ok) this.rerenderKeepScroll();
         }
       );
-      this.addCardBtn(actions, "share-2", t("分享为图片", "Share as image"), false, () => {
-        this.openShareMemo(m);
+      addItem("share-2", t("分享为图片", "Share as image"), () => {
+        this.openShareMemo(memo);
       });
-      this.addCardBtn(
-        actions,
-        "trash-2",
-        t("删除", "Delete"),
-        false,
-        () => {
-          this.confirmDeleteMemo(m);
-        },
-        "is-danger"
-      );
+      menu.createDiv({ cls: "gm-more-sep" });
+      addItem("trash-2", t("删除", "Delete"), () => this.confirmDeleteMemo(memo), "is-danger");
+
+      const rect = anchor.getBoundingClientRect();
+      const mr = menu.getBoundingClientRect();
+      let left = Math.min(rect.right - mr.width, window.innerWidth - 8);
+      left = Math.max(8, left);
+      let top = rect.bottom + 6;
+      if (top + mr.height > window.innerHeight - 8) top = Math.max(8, rect.top - mr.height - 6);
+      menu.style.left = left + "px";
+      menu.style.top = top + "px";
+
+      const onDown = (evt) => {
+        if (menu.contains(evt.target) || anchor.contains(evt.target)) return;
+        this.closeCardMenu();
+      };
+      const onKey = (evt) => {
+        if (evt.key === "Escape") this.closeCardMenu();
+      };
+      const onScroll = () => this.closeCardMenu();
+      document.addEventListener("mousedown", onDown, true);
+      window.addEventListener("keydown", onKey, true);
+      window.addEventListener("resize", onScroll);
+      window.addEventListener("scroll", onScroll, true);
+      anchor.classList.add("is-open");
+      anchor.setAttribute("aria-expanded", "true");
+      this._cardMenu = { menu, onDown, onKey, onScroll };
+      this._cardMenuAnchor = anchor;
+    }
+
+    closeCardMenu() {
+      if (!this._cardMenu) return;
+      const { menu, onDown, onKey, onScroll } = this._cardMenu;
+      document.removeEventListener("mousedown", onDown, true);
+      window.removeEventListener("keydown", onKey, true);
+      window.removeEventListener("resize", onScroll);
+      window.removeEventListener("scroll", onScroll, true);
+      menu.remove();
+      if (this._cardMenuAnchor) {
+        this._cardMenuAnchor.classList.remove("is-open");
+        this._cardMenuAnchor.removeAttribute("aria-expanded");
+      }
+      this._cardMenu = null;
+      this._cardMenuAnchor = null;
     }
 
     confirmDeleteMemo(memo) {

@@ -67,6 +67,15 @@ APP_CORE = r"""
     assert('empty state', !!q('.gm-empty-title'), q('.gm-empty-title') && q('.gm-empty-title').textContent);
 
     const cap = q('.gm-capture-input');
+    const cardMenu = async (card, label) => {
+      const more = card.querySelector('button[aria-label="更多操作"]');
+      if (!more) throw new Error('no card more button');
+      more.click();
+      await wait(60);
+      const menu = q('.gm-card-menu');
+      if (!menu) throw new Error('no card menu');
+      return Array.from(menu.querySelectorAll('.gm-more-item')).find((b) => b.textContent.trim() === label);
+    };
     const setCap = async (v) => {
       cap.value = v;
       cap.dispatchEvent(new Event('input', { bubbles: true }));
@@ -118,8 +127,9 @@ APP_CORE = r"""
     assert('task toggled in storage', allMemos().some(m => (m.body || '').indexOf('[x] 待办') >= 0), JSON.stringify(allMemos().map(m => m.body)));
 
     const card1 = qa('.gm-card').find(c => c.textContent.indexOf('第一条') >= 0);
-    const pinBtn = card1.querySelector('button[aria-label="置顶"]');
-    assert('pin button exists', !!pinBtn);
+    assert('single more button per card', card1.querySelectorAll('.gm-card-actions button').length === 1, 'n=' + card1.querySelectorAll('.gm-card-actions button').length);
+    const pinBtn = await cardMenu(card1, '置顶');
+    assert('pin menu item exists', !!pinBtn);
     pinBtn.click();
     await wait(250);
     assert('pinned in storage', allMemos().some(m => m.pinned === true && m.body.indexOf('第一条') >= 0));
@@ -138,14 +148,14 @@ APP_CORE = r"""
     await wait(50);
 
     const card2 = qa('.gm-card').find(c => c.textContent.indexOf('第二条') >= 0);
-    card2.querySelector('button[aria-label="归档"]').click();
+    (await cardMenu(card2, '归档')).click();
     await wait(250);
     assert('archived in storage', allMemos().some(m => m.archived === true && m.body.indexOf('第二条') >= 0));
     assert('active list now 1', qa('.gm-card').length === 1, 'cards=' + qa('.gm-card').length);
     q('.gm-actions button[aria-label="查看归档"]').click();
     await wait(100);
     assert('archive view shows 1', qa('.gm-card').length === 1, 'cards=' + qa('.gm-card').length);
-    q('button[aria-label="取消归档"]').click();
+    (await cardMenu(qa('.gm-card')[0], '取消归档')).click();
     await wait(250);
     assert('unarchived', allMemos().every(m => m.archived !== true));
     q('.gm-actions button[aria-label="返回小记"]').click();
@@ -162,7 +172,7 @@ APP_CORE = r"""
     await wait(300);
     assert('body updated', allMemos().some(m => m.body === '#工作 第二条已改'), JSON.stringify(allMemos().map(m => m.body)));
 
-    qa('.gm-card')[0].querySelector('button[aria-label="分享为图片"]').click();
+    (await cardMenu(qa('.gm-card')[0], '分享为图片')).click();
     await wait(200);
     assert('share modal open', !!q('.gm-share-modal'));
     const shareX = q('.gm-share-modal .gm-modal-x');
@@ -170,7 +180,7 @@ APP_CORE = r"""
     shareX.click();
     await wait(80);
     assert('share close button works', !q('.gm-share-modal'));
-    qa('.gm-card')[0].querySelector('button[aria-label="分享为图片"]').click();
+    (await cardMenu(qa('.gm-card')[0], '分享为图片')).click();
     await wait(200);
     const canvas = q('.gm-share-canvas');
     assert('share canvas 1080', canvas && canvas.width === 1080, canvas && (canvas.width + 'x' + canvas.height));
@@ -195,7 +205,7 @@ APP_CORE = r"""
     assert('shortcuts modal closed', !q('.gm-shortcuts-modal'));
 
     const delCard = qa('.gm-card')[0];
-    delCard.querySelector('button[aria-label="删除"]').click();
+    (await cardMenu(delCard, '删除')).click();
     await wait(100);
     assert('confirm modal open', !!q('.gm-confirm-modal'));
     q('.gm-confirm-modal .mod-warning').click();
@@ -208,7 +218,7 @@ APP_CORE = r"""
     assert('undo restores memo', allMemos().length === 2 && qa('.gm-card').length === 2, 'n=' + allMemos().length + ' cards=' + qa('.gm-card').length);
     assert('undo bar gone after undo', !q('.gm-undo-bar'));
     const delCard2 = qa('.gm-card')[0];
-    delCard2.querySelector('button[aria-label="删除"]').click();
+    (await cardMenu(delCard2, '删除')).click();
     await wait(100);
     q('.gm-confirm-modal .mod-warning').click();
     await wait(6000);
@@ -262,7 +272,11 @@ APP_EXTRA = r"""
     assert('tag completed', cap.value === '写点东西 #测试 ', JSON.stringify(cap.value));
 
     const normalCard = qa('.gm-card').find(c => c.textContent.indexOf('普通小记') >= 0);
-    normalCard.querySelector('button[aria-label="删除"]').click();
+    normalCard.querySelector('button[aria-label="更多操作"]').click();
+    await wait(60);
+    const delItem = qa('.gm-card-menu .gm-more-item').find((b) => b.textContent.trim() === '删除');
+    assert('delete item in card menu', !!delItem);
+    delItem.click();
     await wait(100);
     q('.gm-confirm-modal .gm-confirm-cancel').click();
     await wait(150);
