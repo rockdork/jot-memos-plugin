@@ -9,9 +9,9 @@ Obsidian 插件 jot-memos（v1.0.1）已经有完整的速记体验，但只能�
 在 Mira 里做一个「随手记 → 管起来 → 分享出去」的速记插件：
 
 1. 收件箱顶栏一键速记（slot 弹层）。
-2. 完整小记面板：卡片流、`#标签`筛选、搜索、置顶、归档/还原、长文折叠、原地编辑、任务勾选。
-3. 分享为图片（4 套模板，复制 / 保存 PNG）。
-4. 设置页：语言、默认展示方式、默认分享模板、JSON / Markdown 导出与导入。
+2. 完整小记面板：卡片流、`#标签`筛选、搜索、置顶、归档/还原、长文折叠、原地编辑、任务勾选、删除后 5 秒撤销。
+3. 分享为图片（4 套模板，复制 / 保存 PNG，截断注明）。
+4. 设置页：语言、默认展示方式、默认分享模板、JSON / Markdown 导出与导入、上次备份时间与超期提醒。
 5. 零权限，上架审核成本最低。
 
 ## 非目标（v0.1）
@@ -36,14 +36,21 @@ Obsidian 插件 jot-memos（v1.0.1）已经有完整的速记体验，但只能�
 - `jot-memos:memo:<id>`：`{ id, createdMs, body, pinned, archived }`
   - `id`：`YYYYMMDD-HHmmss-xxxxxx`
   - 标签读取时由 `body` 中 `#tag` 正则解析，不落库
-- `jot-memos:settings`：`{ language: "auto"|"zh"|"en", defaultFullText: boolean, shareTemplate: "paper"|"warm"|"dark"|"mint" }`
-- `jot-memos:draft`：输入框草稿字符串（capture 页与 app 页共用）
+- `jot-memos:settings`：`{ language: "auto"|"zh"|"en", defaultFullText: boolean, shareTemplate: "paper"|"warm"|"dark"|"mint", lastBackupAt: number, backupSnoozedUntil: number }`
+- `jot-memos:draft`：面板输入框草稿字符串
+- `jot-memos:draft:capture`：弹层输入框草稿字符串（与面板分开，避免互相覆盖/重复提交）
 
 ## 备份格式
 
 - JSON：`{ app: "jot-memos", format: 1, exportedAt, memos: [{ created, createdMs, pinned, archived, body }] }`
 - Markdown：每条 `<!-- memo:{"createdMs":…,"pinned":…,"archived":…} -->` + 正文，可原样回导。
 - 导入：追加新小记；`createdMs + body` 相同的条目跳过。
+- 备份提醒：导出成功写入 `lastBackupAt`；有内容且从未备份或距上次超过 7 天时，面板顶部显示提醒条（可忽略 3 天），设置页标黄。
+
+## 稳定性与性能要点
+
+- 增删改只更新内存列表并重绘当前页面，不再每次操作全量重读存储；跨页同步靠 `focus` / `visibilitychange` 与 `space.storage.watch`（本地写入后 1.5s 内忽略自身回调）。
+- 删除先移除存储 key，再给出 5 秒撤销条，撤销时原 id 写回。
 
 ## 验收
 

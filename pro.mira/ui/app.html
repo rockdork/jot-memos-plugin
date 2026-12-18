@@ -1757,6 +1757,64 @@ input.gm-folder-input {
 
 /* 红色危险按钮固定用白字：Mira 深色主题的 --primary-foreground 是近黑色 */
 .gm-modal.gm-confirm-modal .gm-confirm-btns button.mod-warning { color: #ffffff; }
+/* 删除后的撤销条（挂在 body 下，不在 .gm-view 内） */
+.gm-undo-bar {
+  position: fixed;
+  left: 50%;
+  bottom: 22px;
+  transform: translateX(-50%);
+  z-index: 9500;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 9px 14px 9px 16px;
+  border-radius: 999px;
+  background: var(--gm-fg);
+  color: var(--gm-bg);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+.gm-undo-btn {
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  padding: 2px 4px;
+  border-radius: 6px;
+  opacity: 0.92;
+}
+.gm-undo-btn:hover { opacity: 1; }
+/* 备份提醒条 */
+.gm-backup-nudge {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0 0 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--gm-yellow) 42%, transparent);
+  background: color-mix(in srgb, var(--gm-yellow) 14%, transparent);
+  color: color-mix(in srgb, var(--gm-yellow) 72%, var(--gm-fg));
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+.gm-backup-nudge-text { flex: 1 1 auto; min-width: 0; }
+.gm-backup-nudge-close {
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  color: inherit;
+  opacity: 0.75;
+  margin-top: -2px;
+}
+.gm-backup-nudge-close:hover { opacity: 1; background: var(--gm-hover); }
+.gm-backup-nudge-close svg { width: 12px; height: 12px; }
 
 </style>
 </head>
@@ -1777,7 +1835,15 @@ window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\"
     draft: KEY_PREFIX + "draft",
   };
   const MEMO_TAG_RE = /#([^\s#]+)/g;
+  const BACKUP_INTERVAL_MS = 7 * 24 * 60 * 60 * 1000;
+  const BACKUP_SNOOZE_MS = 3 * 24 * 60 * 60 * 1000;
+  const UNDO_DELETE_MS = 5000;
   let UI_LANG = "zh";
+  let IGNORE_WATCH_UNTIL = 0;
+
+  function touchLocalWrite() {
+    IGNORE_WATCH_UNTIL = Date.now() + 1500;
+  }
 
   function systemLocale() {
     return (typeof navigator !== "undefined" && (navigator.language || navigator.userLanguage)) || "";
@@ -1829,6 +1895,8 @@ window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\"
     defaultFullText: false,
     shareTemplate: "paper",
     language: "auto",
+    lastBackupAt: 0,
+    backupSnoozedUntil: 0,
   };
 
   /* ------------------------------------------------------------------ DOM 小垫片 */
@@ -1950,6 +2018,7 @@ window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\"
 
   async function storageSet(key, value) {
     try {
+      touchLocalWrite();
       await space.storage.set(key, value);
       return true;
     } catch (e) {
@@ -1960,6 +2029,7 @@ window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\"
 
   async function storageRemove(key) {
     try {
+      touchLocalWrite();
       await space.storage.remove(key);
       return true;
     } catch (e) {
@@ -2314,6 +2384,14 @@ window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\"
     ctx.textAlign = "right";
     ctx.font = `500 20px ${c.font}`;
     ctx.fillText(t("小记", "Jot Memos"), contentX + contentWidth, footerY);
+    if (truncated) {
+      ctx.textAlign = "center";
+      ctx.font = `400 19px ${c.font}`;
+      ctx.fillStyle = c.muted;
+      ctx.globalAlpha = 0.8;
+      ctx.fillText(t("内容过长，已截断", "Truncated"), contentX + contentWidth / 2, footerY);
+      ctx.globalAlpha = 1;
+    }
 
     return canvas;
   }
@@ -2390,7 +2468,10 @@ window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\"
       });
       try {
         if (space.storage && typeof space.storage.watch === "function") {
-          space.storage.watch(() => this.syncExternal());
+          space.storage.watch(() => {
+            if (Date.now() < IGNORE_WATCH_UNTIL) return;
+            this.syncExternal();
+          });
         }
       } catch (e) { /* 旧版宿主没有 storage.watch */ }
     }
@@ -2401,6 +2482,8 @@ window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\"
       if (!["auto", "zh", "en"].includes(this.settings.language)) this.settings.language = "auto";
       if (!SHARE_TEMPLATES.some((x) => x.id === this.settings.shareTemplate)) this.settings.shareTemplate = "paper";
       this.settings.defaultFullText = !!this.settings.defaultFullText;
+      this.settings.lastBackupAt = typeof this.settings.lastBackupAt === "number" && isFinite(this.settings.lastBackupAt) ? this.settings.lastBackupAt : 0;
+      this.settings.backupSnoozedUntil = typeof this.settings.backupSnoozedUntil === "number" && isFinite(this.settings.backupSnoozedUntil) ? this.settings.backupSnoozedUntil : 0;
     }
 
     async saveSettings() {
@@ -2408,6 +2491,8 @@ window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\"
         defaultFullText: !!this.settings.defaultFullText,
         shareTemplate: this.settings.shareTemplate,
         language: this.settings.language,
+        lastBackupAt: this.settings.lastBackupAt || 0,
+        backupSnoozedUntil: this.settings.backupSnoozedUntil || 0,
       });
     }
 
@@ -2477,22 +2562,78 @@ window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\"
     }
 
     async updateMemoBody(memo, body) {
-      return await this.updateMemo(memo, { body });
+      return await this.patchMemo(memo, { body });
+    }
+
+    async patchMemo(memo, patch) {
+      if (!memo || !memo.id) return false;
+      const ok = await this.updateMemo(memo, patch);
+      if (!ok) return false;
+      Object.assign(memo, patch);
+      if (patch.body != null) memo.tags = extractMemoTags(patch.body);
+      return true;
     }
 
     async toggleMemoPin(memo) {
-      return await this.updateMemo(memo, { pinned: !memo.pinned });
+      return await this.patchMemo(memo, { pinned: !memo.pinned });
     }
 
     async toggleMemoArchive(memo) {
-      return await this.updateMemo(memo, { archived: !memo.archived });
+      return await this.patchMemo(memo, { archived: !memo.archived });
     }
 
     async deleteMemo(memo) {
       if (!memo || !memo.id) return false;
-      const ok = await storageRemove(KEYS.memo + memo.id);
-      if (ok) toast(t("小记已删除", "Memo deleted"));
-      return ok;
+      return await storageRemove(KEYS.memo + memo.id);
+    }
+
+    showUndoDelete(memo) {
+      if (this._undoEl) {
+        this._undoEl.remove();
+        this._undoEl = null;
+      }
+      if (this._undoTimer) {
+        window.clearTimeout(this._undoTimer);
+        this._undoTimer = 0;
+      }
+      const bar = document.body.createDiv({ cls: "gm-undo-bar" });
+      bar.createSpan({ cls: "gm-undo-text", text: t("已删除 1 条小记", "Memo deleted") });
+      const btn = bar.createEl("button", { cls: "gm-undo-btn", text: t("撤销", "Undo"), attr: { type: "button" } });
+      const dismiss = () => {
+        if (this._undoTimer) {
+          window.clearTimeout(this._undoTimer);
+          this._undoTimer = 0;
+        }
+        if (this._undoEl) {
+          this._undoEl.remove();
+          this._undoEl = null;
+        }
+      };
+      this._undoEl = bar;
+      this._undoTimer = window.setTimeout(() => {
+        this._undoTimer = 0;
+        if (this._undoEl === bar) {
+          bar.remove();
+          this._undoEl = null;
+        }
+      }, UNDO_DELETE_MS);
+      btn.addEventListener("click", async (evt) => {
+        evt.preventDefault();
+        evt.stopPropagation();
+        dismiss();
+        const payload = {
+          id: memo.id,
+          createdMs: memo.createdMs,
+          body: memo.body,
+          pinned: !!memo.pinned,
+          archived: !!memo.archived,
+        };
+        const ok = await storageSet(KEYS.memo + memo.id, payload);
+        if (!ok) return;
+        if (!this.memos.some((x) => x.id === memo.id)) this.memos.push(normalizeMemo(payload));
+        this.render();
+        toast(t("已恢复小记", "Memo restored"));
+      });
     }
 
     async toggleMemoTask(memo, lineIndex, checked) {
@@ -2514,6 +2655,7 @@ window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\"
       if (this._draftTimer) window.clearTimeout(this._draftTimer);
       this._draftTimer = window.setTimeout(() => {
         this._draftTimer = 0;
+        touchLocalWrite();
         space.storage.set(KEYS.draft, val).catch(() => {});
       }, 300);
     }
@@ -2523,6 +2665,7 @@ window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\"
         window.clearTimeout(this._draftTimer);
         this._draftTimer = 0;
       }
+      touchLocalWrite();
       space.storage.set(KEYS.draft, "").catch(() => {});
     }
 
@@ -2562,6 +2705,8 @@ window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\"
       const root = document.getElementById("app");
       root.empty();
       root.addClass("gm-view");
+      this.rootEl = root;
+      this.backupNudgeEl = null;
       try {
         if (space.ui && typeof space.ui.title === "function") space.ui.title(t("小记", "Jot Memos"));
       } catch (e) { /* 忽略 */ }
@@ -3419,7 +3564,8 @@ window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\"
       if (memo) {
         this.clearDraft();
         this.setCaptureValue("", false);
-        await this.refresh();
+        this.memos.push(normalizeMemo(memo));
+        this.render();
         this.focusInput();
       }
     }
@@ -3480,6 +3626,7 @@ window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\"
       this.archiveBtn.setAttr("aria-label", this.showArchived ? t("返回小记", "Back to memos") : t("查看归档", "View archive"));
       setIcon(this.archiveIconEl, this.showArchived ? "arrow-left" : "archive");
       this.captureEl.style.display = this.showArchived ? "none" : "";
+      this.renderBackupNudge(all);
 
       // 标签栏
       this.tagBarEl.empty();
@@ -3585,6 +3732,47 @@ window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\"
       this._listOverflow = this.listEl.scrollHeight > this.listEl.clientHeight + 4;
       this.listEl.classList.toggle("is-overflowing", this._listOverflow);
       this.syncFloatVisibility();
+    }
+
+    renderBackupNudge(allMemos) {
+      if (this.backupNudgeEl) {
+        this.backupNudgeEl.remove();
+        this.backupNudgeEl = null;
+      }
+      if (!this.rootEl || !this.captureEl) return;
+      const last = this.settings.lastBackupAt || 0;
+      const snoozed = (this.settings.backupSnoozedUntil || 0) > Date.now();
+      const overdue = allMemos.length > 0 && (!last || Date.now() - last > BACKUP_INTERVAL_MS);
+      if (!overdue || snoozed) return;
+      const days = last ? Math.floor((Date.now() - last) / 86400000) : 0;
+      const text = last
+        ? t(
+            "已 " + days + " 天没有备份，数据只存在本机。可在「设置 › 插件 › 小记 › 设置」里导出一次。",
+            "No backup for " + days + " days. Data lives only on this computer — export one in Settings › Plugins › Jot Memos › Settings."
+          )
+        : t(
+            "还没有备份过，数据只存在本机。可在「设置 › 插件 › 小记 › 设置」里导出一次。",
+            "Never backed up. Data lives only on this computer — export one in Settings › Plugins › Jot Memos › Settings."
+          );
+      const nudge = this.rootEl.createDiv({ cls: "gm-backup-nudge" });
+      nudge.createSpan({ cls: "gm-backup-nudge-text", text });
+      const closeBtn = nudge.createEl("button", {
+        cls: "gm-backup-nudge-close",
+        attr: { type: "button", "aria-label": t("暂时忽略备份提醒", "Snooze backup reminder") },
+      });
+      setIcon(closeBtn, "x");
+      closeBtn.addEventListener("click", async (evt) => {
+        evt.preventDefault();
+        evt.stopPropagation();
+        this.settings.backupSnoozedUntil = Date.now() + BACKUP_SNOOZE_MS;
+        await this.saveSettings();
+        if (this.backupNudgeEl) {
+          this.backupNudgeEl.remove();
+          this.backupNudgeEl = null;
+        }
+      });
+      this.rootEl.insertBefore(nudge, this.captureEl);
+      this.backupNudgeEl = nudge;
     }
 
     syncFloatVisibility() {
@@ -3723,8 +3911,8 @@ window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\"
 
       if (!this.showArchived) {
         this.addCardBtn(actions, m.pinned ? "pin-off" : "pin", m.pinned ? t("取消置顶", "Unpin") : t("置顶", "Pin"), m.pinned, async () => {
-          await this.toggleMemoPin(m);
-          await this.refresh();
+          const ok = await this.toggleMemoPin(m);
+          if (ok) this.rerenderKeepScroll();
         });
       }
       this.addCardBtn(
@@ -3733,8 +3921,8 @@ window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\"
         this.showArchived ? t("取消归档", "Unarchive") : t("归档", "Archive"),
         false,
         async () => {
-          await this.toggleMemoArchive(m);
-          await this.refresh();
+          const ok = await this.toggleMemoArchive(m);
+          if (ok) this.rerenderKeepScroll();
         }
       );
       this.addCardBtn(actions, "share-2", t("分享为图片", "Share as image"), false, () => {
@@ -3769,8 +3957,11 @@ window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\"
       okBtn.addEventListener("click", async (evt) => {
         evt.preventDefault();
         modal.close();
-        await this.deleteMemo(memo);
-        await this.refresh();
+        const ok = await this.deleteMemo(memo);
+        if (!ok) return;
+        this.memos = this.memos.filter((x) => x.id !== memo.id);
+        this.render();
+        this.showUndoDelete(memo);
       });
     }
 
@@ -3990,7 +4181,7 @@ window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\"
         cleanupShortcut();
         this._editingCard = false;
         if (this._activeEdit && this._activeEdit.card === card) this._activeEdit = null;
-        await this.refresh();
+        this.rerenderKeepScroll();
         return true;
       };
       const finish = async () => {
@@ -4128,7 +4319,7 @@ window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\"
               box.disabled = false;
               return;
             }
-            await this.refresh();
+            this.render();
             if (this.listEl) this.listEl.scrollTop = st;
           });
           box.addEventListener("dblclick", (evt) => evt.stopPropagation());

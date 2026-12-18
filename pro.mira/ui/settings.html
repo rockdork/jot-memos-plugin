@@ -97,6 +97,8 @@ body { overflow-y: auto; }
 .st-select { height: 30px; min-width: 140px; padding: 0 8px; border: 1px solid var(--gm-border); border-radius: 8px; background: var(--gm-bg); color: var(--gm-fg); font-size: 12.5px; cursor: pointer; outline: none; }
 .st-select:focus { border-color: var(--gm-primary); }
 .st-desc { font-size: 12px; line-height: 1.55; color: var(--gm-muted); }
+.st-backup-status { font-size: 12px; line-height: 1.5; color: var(--gm-muted); padding: 8px 10px; border: 1px solid color-mix(in srgb, var(--gm-border) 70%, transparent); border-radius: 8px; background: transparent; }
+.st-backup-status.is-warn { color: color-mix(in srgb, var(--gm-yellow) 72%, var(--gm-fg)); border-color: color-mix(in srgb, var(--gm-yellow) 42%, transparent); background: color-mix(in srgb, var(--gm-yellow) 14%, transparent); }
 .st-btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
 .st-btn { height: 32px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--gm-border); background: var(--gm-bg); color: var(--gm-fg); font-size: 12.5px; font-weight: 500; cursor: pointer; }
 .st-btn:hover { background: var(--gm-hover); }
@@ -118,7 +120,7 @@ body { overflow-y: auto; }
     memo: "jot-memos:memo:",
     settings: "jot-memos:settings",
   };
-  const VERSION = "0.1.0";
+  const VERSION = "0.2.0";
   const REPO_URL = "https://github.com/rockdork/jot-memos-mira";
   const SHARE_TEMPLATES = [
     { id: "paper", zh: "纸白", en: "Paper" },
@@ -126,7 +128,8 @@ body { overflow-y: auto; }
     { id: "dark", zh: "墨黑", en: "Ink Dark" },
     { id: "mint", zh: "青笺", en: "Mint Note" },
   ];
-  const DEFAULT_SETTINGS = { defaultFullText: false, shareTemplate: "paper", language: "auto" };
+  const DEFAULT_SETTINGS = { defaultFullText: false, shareTemplate: "paper", language: "auto", lastBackupAt: 0, backupSnoozedUntil: 0 };
+  const BACKUP_INTERVAL_MS = 7 * 24 * 60 * 60 * 1000;
   let UI_LANG = "zh";
   let settings = Object.assign({}, DEFAULT_SETTINGS);
 
@@ -180,6 +183,8 @@ body { overflow-y: auto; }
     if (!["auto", "zh", "en"].includes(settings.language)) settings.language = "auto";
     if (!SHARE_TEMPLATES.some((x) => x.id === settings.shareTemplate)) settings.shareTemplate = "paper";
     settings.defaultFullText = !!settings.defaultFullText;
+    settings.lastBackupAt = typeof settings.lastBackupAt === "number" && isFinite(settings.lastBackupAt) ? settings.lastBackupAt : 0;
+    settings.backupSnoozedUntil = typeof settings.backupSnoozedUntil === "number" && isFinite(settings.backupSnoozedUntil) ? settings.backupSnoozedUntil : 0;
     UI_LANG = resolveLanguage(settings.language, systemLocale());
   }
 
@@ -189,6 +194,8 @@ body { overflow-y: auto; }
         defaultFullText: !!settings.defaultFullText,
         shareTemplate: settings.shareTemplate,
         language: settings.language,
+        lastBackupAt: settings.lastBackupAt || 0,
+        backupSnoozedUntil: settings.backupSnoozedUntil || 0,
       });
     } catch (e) {
       toast(t("保存失败：", "Save failed: ") + ((e && e.message) || e));
@@ -375,6 +382,34 @@ body { overflow-y: auto; }
     return sel;
   }
 
+  function fmtBackupTime(ms) {
+    const d = new Date(ms);
+    if (isNaN(d.getTime()) || !ms) return "";
+    return (
+      d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()) +
+      " " + pad2(d.getHours()) + ":" + pad2(d.getMinutes())
+    );
+  }
+
+  function backupStatusWarn() {
+    return !settings.lastBackupAt || Date.now() - settings.lastBackupAt > BACKUP_INTERVAL_MS;
+  }
+
+  function backupStatusText() {
+    if (!settings.lastBackupAt) {
+      return t(
+        "还没有备份过。数据只存在本机，建议导出一次。",
+        "Never backed up yet. Data lives only on this computer — export a backup."
+      );
+    }
+    const base = t("上次备份：" + fmtBackupTime(settings.lastBackupAt), "Last backup: " + fmtBackupTime(settings.lastBackupAt));
+    if (backupStatusWarn()) {
+      const days = Math.floor((Date.now() - settings.lastBackupAt) / 86400000);
+      return base + t("（已 " + days + " 天没备份，建议再导出一次）", " (" + days + " days ago — export again)");
+    }
+    return base;
+  }
+
   async function render() {
     await loadSettings();
     document.documentElement.lang = UI_LANG === "zh" ? "zh-CN" : "en";
@@ -449,6 +484,14 @@ body { overflow-y: auto; }
     );
     root.appendChild(dataDesc);
 
+    const statusEl = el("div", "st-backup-status");
+    root.appendChild(statusEl);
+    const updateBackupStatus = () => {
+      statusEl.textContent = backupStatusText();
+      statusEl.classList.toggle("is-warn", backupStatusWarn());
+    };
+    updateBackupStatus();
+
     const btnRow = el("div", "st-btn-row");
     const exportJsonBtn = el("button", "st-btn", t("导出 JSON", "Export JSON"));
     const exportMdBtn = el("button", "st-btn", t("导出 Markdown", "Export Markdown"));
@@ -456,19 +499,25 @@ body { overflow-y: auto; }
     btnRow.appendChild(exportMdBtn);
     root.appendChild(btnRow);
 
+    const afterExport = async (memos) => {
+      settings.lastBackupAt = Date.now();
+      await saveSettings();
+      updateBackupStatus();
+      toast(t("已导出 " + memos.length + " 条小记", "Exported " + memos.length + " memos"));
+    };
     exportJsonBtn.addEventListener("click", async () => {
       const memos = await loadMemos();
       const dt = new Date();
       const stamp = dt.getFullYear() + pad2(dt.getMonth() + 1) + pad2(dt.getDate()) + "-" + pad2(dt.getHours()) + pad2(dt.getMinutes());
       download("jot-memos-backup-" + stamp + ".json", buildJsonExport(memos), "application/json");
-      toast(t("已导出 " + memos.length + " 条小记", "Exported " + memos.length + " memos"));
+      await afterExport(memos);
     });
     exportMdBtn.addEventListener("click", async () => {
       const memos = await loadMemos();
       const dt = new Date();
       const stamp = dt.getFullYear() + pad2(dt.getMonth() + 1) + pad2(dt.getDate()) + "-" + pad2(dt.getHours()) + pad2(dt.getMinutes());
       download("jot-memos-backup-" + stamp + ".md", buildMarkdownExport(memos), "text/markdown");
-      toast(t("已导出 " + memos.length + " 条小记", "Exported " + memos.length + " memos"));
+      await afterExport(memos);
     });
 
     root.appendChild(el("h3", "st-h3", t("导入备份", "Import backup")));

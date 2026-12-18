@@ -12,11 +12,11 @@
 
 ## 功能
 
-- **速记弹层**：收件箱顶栏「记一条」入口，Enter 记下、Shift+Enter 换行，草稿自动保存，底部显示最近 5 条。
-- **小记面板**：卡片流、标签筛选、关键词搜索、置顶、归档/还原、长文折叠展开、双击卡片原地编辑。
+- **速记弹层**：收件箱顶栏「记一条」入口，Enter 记下、Shift+Enter 换行，草稿自动保存，标签联想补全，底部显示最近 5 条。
+- **小记面板**：卡片流、标签筛选、关键词搜索、置顶、归档/还原、长文折叠展开、双击卡片原地编辑，删除后 5 秒内可撤销。
 - **编辑增强**：输入区语法高亮（标签、加粗、列表、任务）、格式栏、标签联想补全、列表 / 任务续行、任务复选框点击切换。
-- **分享为图片**：四套模板（纸白 / 暖纸 / 墨黑 / 青笺），复制图片或保存 PNG。
-- **设置页**：界面语言（自动 / 中文 / English）、默认展示方式、默认分享模板、数据备份（导出 JSON / Markdown，导入 JSON / Markdown 文本）。
+- **分享为图片**：四套模板（纸白 / 暖纸 / 墨黑 / 青笺），复制图片或保存 PNG，内容被截断时在图上注明。
+- **设置页**：界面语言（自动 / 中文 / English）、默认展示方式、默认分享模板、数据备份（导出 JSON / Markdown，导入 JSON / Markdown 文本）；自动记录上次备份时间，超过 7 天标黄提醒，面板顶部也会出现备份提醒条（可忽略 3 天）。
 - **零权限**：不需要 `artifact:*`、`session:*`、`net` 或 `host:run`，仅用 `space.storage`。
 
 ## 安装
@@ -61,8 +61,9 @@
 | key | 值 |
 |---|---|
 | `jot-memos:memo:<id>` | `{ id, createdMs, body, pinned, archived }` 每条一个 key |
-| `jot-memos:settings` | `{ language, defaultFullText, shareTemplate }` |
-| `jot-memos:draft` | 输入框草稿字符串 |
+| `jot-memos:settings` | `{ language, defaultFullText, shareTemplate, lastBackupAt, backupSnoozedUntil }` |
+| `jot-memos:draft` | 面板输入框草稿（与弹层分开，互不覆盖） |
+| `jot-memos:draft:capture` | 收件箱顶栏弹层的草稿 |
 
 `#标签` 不单独存，读取时从 `body` 解析。
 

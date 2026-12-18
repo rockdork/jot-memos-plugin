@@ -109,6 +109,11 @@ body { overflow: hidden; }
 .qm-recent-meta { display: flex; align-items: center; gap: 6px; color: var(--gm-faint); font-size: 10.5px; }
 .qm-recent-pin { color: var(--gm-yellow); }
 .qm-recent-text { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12.5px; line-height: 1.55; color: var(--gm-fg); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.qm-tag-pop { position: fixed; z-index: 9200; display: none; flex-direction: column; gap: 1px; padding: 4px; overflow-y: auto; background: var(--gm-bg); border: 1px solid var(--gm-border); border-radius: 10px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18); }
+.qm-tag-pop-item { display: flex; align-items: center; gap: 2px; padding: 6px 8px; border-radius: 6px; font-size: 12.5px; color: var(--gm-fg); cursor: pointer; white-space: nowrap; overflow: hidden; }
+.qm-tag-pop-item.is-active, .qm-tag-pop-item:hover { background: color-mix(in srgb, var(--gm-primary) 14%, transparent); color: var(--gm-primary); }
+.qm-tag-pop-hash { opacity: 0.55; }
+.qm-tag-pop-label { overflow: hidden; text-overflow: ellipsis; }
 
 </style>
 </head>
@@ -133,9 +138,14 @@ window.__GM_ARROW_UP__ = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\"
   const KEYS = {
     memo: "jot-memos:memo:",
     settings: "jot-memos:settings",
-    draft: "jot-memos:draft",
+    draft: "jot-memos:draft:capture",
   };
   let UI_LANG = "zh";
+  let IGNORE_WATCH_UNTIL = 0;
+
+  function touchLocalWrite() {
+    IGNORE_WATCH_UNTIL = Date.now() + 1500;
+  }
 
   const MEMO_TAG_RE = /#([^\s#]+)/g;
 
@@ -226,6 +236,8 @@ window.__GM_ARROW_UP__ = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\"
   }
 
   let input, saveBtn, recentEl, draftTimer = 0, saving = false;
+  let cachedMemos = [];
+  let cleanupTagPopup = null;
 
   function autoGrow() {
     if (!input) return;
@@ -244,6 +256,7 @@ window.__GM_ARROW_UP__ = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\"
     if (draftTimer) window.clearTimeout(draftTimer);
     draftTimer = window.setTimeout(() => {
       draftTimer = 0;
+      touchLocalWrite();
       space.storage.set(KEYS.draft, val || "").catch(() => {});
     }, 300);
   }
@@ -253,6 +266,7 @@ window.__GM_ARROW_UP__ = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\"
       window.clearTimeout(draftTimer);
       draftTimer = 0;
     }
+    touchLocalWrite();
     space.storage.set(KEYS.draft, "").catch(() => {});
   }
 
@@ -265,11 +279,13 @@ window.__GM_ARROW_UP__ = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\"
       const now = new Date();
       const id = memoStamp(now) + "-" + Math.random().toString(36).slice(2, 8);
       const memo = { id, createdMs: now.getTime(), body: text, pinned: false, archived: false };
+      touchLocalWrite();
       await space.storage.set(KEYS.memo + id, memo);
       clearDraft();
       input.value = "";
       autoGrow();
       updateSaveBtn();
+      if (cleanupTagPopup) cleanupTagPopup.hide();
       toast(t("已记下", "Saved"));
       await renderRecent();
       input.focus();
@@ -301,10 +317,21 @@ window.__GM_ARROW_UP__ = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\"
     }
   }
 
+  function getKnownTags() {
+    const counts = new Map();
+    for (const m of cachedMemos || []) {
+      for (const tag of m.tags || []) counts.set(tag, (counts.get(tag) || 0) + 1);
+    }
+    return Array.from(counts.keys()).sort(
+      (a, b) => (counts.get(b) - counts.get(a)) || a.localeCompare(b, "zh")
+    );
+  }
+
   async function renderRecent() {
+    cachedMemos = await loadMemos();
     if (!recentEl) return;
     recentEl.textContent = "";
-    const memos = (await loadMemos())
+    const memos = cachedMemos
       .filter((m) => !m.archived)
       .sort((a, b) => (b.createdMs || 0) - (a.createdMs || 0))
       .slice(0, 5);
@@ -322,6 +349,158 @@ window.__GM_ARROW_UP__ = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\"
       card.appendChild(text);
       recentEl.appendChild(card);
     }
+  }
+
+  function bindTagAutocomplete(inp) {
+    let pop = null;
+    let matches = [];
+    let items = [];
+    let activeIndex = 0;
+    let tokenStart = 0;
+    let open = false;
+
+    const hide = () => {
+      open = false;
+      matches = [];
+      items = [];
+      if (pop) pop.style.display = "none";
+    };
+
+    const renderPop = () => {
+      if (!open || !matches.length) {
+        hide();
+        return;
+      }
+      if (!pop) {
+        pop = el("div", "qm-tag-pop");
+        document.body.appendChild(pop);
+      }
+      pop.textContent = "";
+      items = [];
+      matches.forEach((tag, i) => {
+        const item = el("div", "qm-tag-pop-item" + (i === activeIndex ? " is-active" : ""));
+        item.appendChild(el("span", "qm-tag-pop-hash", "#"));
+        item.appendChild(el("span", "qm-tag-pop-label", tag));
+        item.addEventListener("mousedown", (evt) => {
+          evt.preventDefault();
+          evt.stopPropagation();
+          pick(tag);
+        });
+        items.push(item);
+        pop.appendChild(item);
+      });
+      pop.style.display = "flex";
+      const rect = inp.getBoundingClientRect();
+      const width = Math.max(160, Math.min(rect.width, window.innerWidth - 24));
+      const left = Math.max(8, Math.min(rect.left, window.innerWidth - width - 8));
+      const maxH = 190;
+      const belowTop = rect.bottom + 4;
+      const top = belowTop + maxH > window.innerHeight - 8 ? Math.max(8, rect.top - maxH - 4) : belowTop;
+      pop.style.left = left + "px";
+      pop.style.top = top + "px";
+      pop.style.width = width + "px";
+      pop.style.maxHeight = maxH + "px";
+    };
+
+    const update = () => {
+      if (!inp || inp.disabled || inp.readOnly) {
+        hide();
+        return;
+      }
+      const pos = inp.selectionStart != null ? inp.selectionStart : inp.value.length;
+      const before = inp.value.slice(0, pos);
+      const m = before.match(/(?:^|\s)#([^\s#]*)$/);
+      if (!m) {
+        hide();
+        return;
+      }
+      const q = m[1].toLowerCase();
+      const filtered = getKnownTags().filter((tag) => !q || tag.toLowerCase().includes(q));
+      filtered.sort((a, b) => {
+        const as = q && a.toLowerCase().startsWith(q) ? 0 : 1;
+        const bs = q && b.toLowerCase().startsWith(q) ? 0 : 1;
+        return as - bs;
+      });
+      matches = filtered.slice(0, 8);
+      if (!matches.length) {
+        hide();
+        return;
+      }
+      tokenStart = pos - m[1].length - 1;
+      activeIndex = 0;
+      open = true;
+      renderPop();
+    };
+
+    const pick = (tag) => {
+      if (!tag) return;
+      const end = Math.max(inp.selectionEnd != null ? inp.selectionEnd : tokenStart, tokenStart);
+      const val = inp.value || "";
+      const next = val.slice(0, tokenStart) + "#" + tag + " " + val.slice(end);
+      const caret = tokenStart + 1 + tag.length + 1;
+      hide();
+      inp.value = next;
+      try { inp.setSelectionRange(caret, caret); } catch (e) { /* 忽略 */ }
+      inp.dispatchEvent(new Event("input", { bubbles: true }));
+      inp.focus();
+    };
+
+    const onKeydown = (evt) => {
+      if (!open || !matches.length) return;
+      if (evt.key === "ArrowDown") {
+        evt.preventDefault();
+        evt.stopImmediatePropagation();
+        activeIndex = (activeIndex + 1) % matches.length;
+        items.forEach((it, i) => it.classList.toggle("is-active", i === activeIndex));
+      } else if (evt.key === "ArrowUp") {
+        evt.preventDefault();
+        evt.stopImmediatePropagation();
+        activeIndex = (activeIndex - 1 + matches.length) % matches.length;
+        items.forEach((it, i) => it.classList.toggle("is-active", i === activeIndex));
+      } else if (evt.key === "Tab" || (evt.key === "Enter" && !evt.isComposing && evt.keyCode !== 229)) {
+        evt.preventDefault();
+        evt.stopImmediatePropagation();
+        pick(matches[activeIndex]);
+      } else if (evt.key === "Escape") {
+        evt.preventDefault();
+        evt.stopImmediatePropagation();
+        hide();
+      }
+    };
+    const onOutside = (evt) => {
+      if (!open) return;
+      if (evt.target === inp || (pop && pop.contains(evt.target))) return;
+      hide();
+    };
+    const onBlur = () => {
+      window.setTimeout(() => {
+        if (open && document.activeElement !== inp) hide();
+      }, 120);
+    };
+
+    inp.addEventListener("keydown", onKeydown, true);
+    inp.addEventListener("input", update);
+    inp.addEventListener("click", update);
+    document.addEventListener("mousedown", onOutside, true);
+    inp.addEventListener("blur", onBlur);
+    window.addEventListener("blur", hide);
+
+    return {
+      hide,
+      destroy() {
+        hide();
+        inp.removeEventListener("keydown", onKeydown, true);
+        inp.removeEventListener("input", update);
+        inp.removeEventListener("click", update);
+        document.removeEventListener("mousedown", onOutside, true);
+        inp.removeEventListener("blur", onBlur);
+        window.removeEventListener("blur", hide);
+        if (pop) {
+          pop.remove();
+          pop = null;
+        }
+      },
+    };
   }
 
   async function init() {
@@ -368,10 +547,14 @@ window.__GM_ARROW_UP__ = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\"
 
     try {
       if (space.storage && typeof space.storage.watch === "function") {
-        space.storage.watch(() => renderRecent());
+        space.storage.watch(() => {
+          if (Date.now() < IGNORE_WATCH_UNTIL) return;
+          renderRecent();
+        });
       }
     } catch (e) { /* 旧版宿主没有 storage.watch */ }
 
+    cleanupTagPopup = bindTagAutocomplete(input);
     await renderRecent();
   }
 

@@ -166,6 +166,17 @@ APP_CORE = r"""
     await wait(300);
     assert('memo deleted', allMemos().length === 1, 'n=' + allMemos().length);
     assert('card count 1 after delete', qa('.gm-card').length === 1, 'cards=' + qa('.gm-card').length);
+    assert('undo bar shown', !!q('.gm-undo-bar'));
+    q('.gm-undo-btn').click();
+    await wait(300);
+    assert('undo restores memo', allMemos().length === 2 && qa('.gm-card').length === 2, 'n=' + allMemos().length + ' cards=' + qa('.gm-card').length);
+    assert('undo bar gone after undo', !q('.gm-undo-bar'));
+    const delCard2 = qa('.gm-card')[0];
+    delCard2.querySelector('button[aria-label="删除"]').click();
+    await wait(100);
+    q('.gm-confirm-modal .mod-warning').click();
+    await wait(6000);
+    assert('delete persists after undo window', allMemos().length === 1 && !q('.gm-undo-bar'), 'n=' + allMemos().length + ' bar=' + !!q('.gm-undo-bar'));
 
     typeInto(q('.gm-capture-input'), '草稿内容');
     await wait(500);
@@ -174,6 +185,12 @@ APP_CORE = r"""
 
 APP_EXTRA = r"""
     await wait(500);
+    assert('backup nudge shown when never backed up', !!q('.gm-backup-nudge'));
+    q('.gm-backup-nudge-close').click();
+    await wait(200);
+    assert('backup nudge dismissed', !q('.gm-backup-nudge'));
+    const stN = window.__store.get('jot-memos:settings');
+    assert('backup snooze saved', stN && stN.backupSnoozedUntil > Date.now(), JSON.stringify(stN));
     const longCard = qa('.gm-card').find(c => c.textContent.indexOf('第1行') >= 0);
     assert('long card collapsed by default', longCard && longCard.classList.contains('is-collapsed'), longCard && longCard.className);
     const expandBtn = longCard && longCard.querySelector('.gm-card-expand');
@@ -216,6 +233,11 @@ APP_EXTRA = r"""
     assert('cancel keeps memo', !!qa('.gm-card').find(c => c.textContent.indexOf('普通小记') >= 0));
 """
 
+APP_FRESH_BACKUP = r"""
+    await wait(400);
+    assert('no nudge when backup is fresh', !q('.gm-backup-nudge'));
+"""
+
 CAPTURE_TEST = r"""
     await wait(400);
     const input = q('#qm-input');
@@ -224,16 +246,28 @@ CAPTURE_TEST = r"""
     input.value = '弹层速记 #灵感';
     input.dispatchEvent(new Event('input', { bubbles: true }));
     await wait(450);
-    assert('draft saved', window.__store.get('jot-memos:draft') === '弹层速记 #灵感', JSON.stringify(window.__store.get('jot-memos:draft')));
+    assert('draft saved', window.__store.get('jot-memos:draft:capture') === '弹层速记 #灵感', JSON.stringify(window.__store.get('jot-memos:draft:capture')));
+    assert('app draft key untouched', !window.__store.has('jot-memos:draft'));
     assert('save button active', q('#qm-save').classList.contains('has-value'));
     press(input, 'Enter');
     await wait(300);
     const memos = Array.from(window.__store.entries()).filter(([k]) => k.indexOf('jot-memos:memo:') === 0).map(([, v]) => v);
     assert('memo stored', memos.length === 1 && memos[0].body === '弹层速记 #灵感', JSON.stringify(memos));
     assert('input cleared', input.value === '');
-    assert('draft cleared', window.__store.get('jot-memos:draft') === '', JSON.stringify(window.__store.get('jot-memos:draft')));
+    assert('draft cleared', window.__store.get('jot-memos:draft:capture') === '', JSON.stringify(window.__store.get('jot-memos:draft:capture')));
     assert('recent shown', !!q('.qm-recent-card'), q('.qm-recent') && q('.qm-recent').textContent.slice(0, 40));
     assert('saved toast', window.__toasts.indexOf('已记下') >= 0, JSON.stringify(window.__toasts));
+    input.value = '#灵';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.setSelectionRange(3, 3);
+    await wait(150);
+    const tpop = document.querySelector('.qm-tag-pop');
+    assert('capture tag popup shown', tpop && tpop.style.display !== 'none' && tpop.textContent.indexOf('灵感') >= 0, tpop && tpop.textContent);
+    press(input, 'Enter');
+    await wait(150);
+    assert('capture tag completed', input.value === '#灵感 ', JSON.stringify(input.value));
+    const memosAfterPick = Array.from(window.__store.entries()).filter(([k]) => k.indexOf('jot-memos:memo:') === 0);
+    assert('tag pick did not save memo', memosAfterPick.length === 1, 'n=' + memosAfterPick.length);
     input.value = 'x'; input.dispatchEvent(new Event('input', { bubbles: true }));
     press(input, 'Enter', { shiftKey: true });
     await wait(200);
@@ -246,6 +280,7 @@ SETTINGS_TEST = r"""
     assert('rendered h1 zh', q('.st-h1') && q('.st-h1').textContent === '小记设置', q('.st-h1') && q('.st-h1').textContent);
     assert('3 selects', qa('select.st-select').length === 3, 'n=' + qa('select.st-select').length);
     assert('default language auto', qa('select.st-select')[0].value === 'auto');
+    assert('never-backed-up status is warn', q('.st-backup-status') && q('.st-backup-status').classList.contains('is-warn'), q('.st-backup-status') && q('.st-backup-status').textContent);
 
     const sel = qa('select.st-select')[0];
     sel.value = 'en'; sel.dispatchEvent(new Event('change', { bubbles: true }));
@@ -261,6 +296,9 @@ SETTINGS_TEST = r"""
     assert('export toast', window.__toasts.some(t => /Exported 2 memos/.test(t)), JSON.stringify(window.__toasts));
     assert('json download named', window.__downloads[0] && /jot-memos-backup-.*\.json/.test(window.__downloads[0].name), window.__downloads[0] && window.__downloads[0].name);
     assert('md download named', window.__downloads[1] && /jot-memos-backup-.*\.md/.test(window.__downloads[1].name), window.__downloads[1] && window.__downloads[1].name);
+    const stAfterExport = window.__store.get('jot-memos:settings');
+    assert('lastBackupAt saved', stAfterExport && typeof stAfterExport.lastBackupAt === 'number' && stAfterExport.lastBackupAt > 0, JSON.stringify(stAfterExport));
+    assert('status fresh after export', q('.st-backup-status') && !q('.st-backup-status').classList.contains('is-warn'), q('.st-backup-status') && q('.st-backup-status').textContent);
 
     const paste = q('.st-paste');
     const importBtn = qa('button.st-btn').find(b => /Import pasted text/.test(b.textContent));
@@ -287,6 +325,7 @@ SETTINGS_TEST = r"""
     sel2.value = 'full'; sel2.dispatchEvent(new Event('change', { bubbles: true }));
     await wait(200);
     assert('defaultFullText saved', window.__store.get('jot-memos:settings').defaultFullText === true, JSON.stringify(window.__store.get('jot-memos:settings')));
+    assert('lastBackupAt kept after later save', window.__store.get('jot-memos:settings').lastBackupAt > 0, JSON.stringify(window.__store.get('jot-memos:settings')));
 """
 
 
@@ -302,7 +341,7 @@ def run_suite(title, page, store, body):
     try:
         res = subprocess.run(
             [CHROME, "--headless=new", "--disable-gpu", "--no-sandbox", "--allow-file-access-from-files",
-             "--window-size=900,760", "--virtual-time-budget=12000", "--dump-dom", "file://" + tmp.name],
+             "--window-size=900,760", "--virtual-time-budget=25000", "--dump-dom", "file://" + tmp.name],
             capture_output=True, text=True, timeout=120,
         )
     finally:
@@ -339,9 +378,15 @@ def main():
         "jot-memos:memo:20261218-100000-aaaaaa": {"id": "20261218-100000-aaaaaa", "createdMs": 1766010000000, "body": "第一条 #测试", "pinned": True, "archived": False},
         "jot-memos:memo:20261218-100100-bbbbbb": {"id": "20261218-100100-bbbbbb", "createdMs": 1766010060000, "body": "第二条", "pinned": False, "archived": True},
     }
+    import time
+    fresh_store = {
+        "jot-memos:settings": {"language": "auto", "defaultFullText": False, "shareTemplate": "paper", "lastBackupAt": int(time.time() * 1000)},
+        "jot-memos:memo:20261218-100000-aaaaaa": {"id": "20261218-100000-aaaaaa", "createdMs": 1797580000000, "body": "刚备份过的小记", "pinned": False, "archived": False},
+    }
     suites = [
         ("app core", "app.html", app_store, APP_CORE),
         ("app extras", "app.html", extra_store, APP_EXTRA),
+        ("app fresh backup", "app.html", fresh_store, APP_FRESH_BACKUP),
         ("capture", "capture.html", {}, CAPTURE_TEST),
         ("settings", "settings.html", settings_store, SETTINGS_TEST),
     ]
