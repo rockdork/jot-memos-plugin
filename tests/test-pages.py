@@ -649,6 +649,68 @@ TOOLTIP_TEST = r"""
     assert('card unarchive has tooltip', q('.gm-card button[aria-label="取消归档"]').getAttribute('data-tip') === '取消归档');
 """
 
+SETTINGS_MODAL_TEST = r"""
+    await wait(350);
+    const openSettings = async () => {
+      q('button[aria-label="更多"]').click();
+      await wait(60);
+      const item = qa('.gm-more-item').find(b => b.textContent.trim() === '设置');
+      if (!item) throw new Error('no settings menu item');
+      item.click();
+      await wait(140);
+    };
+    await openSettings();
+    assert('settings entry opens modal', !!q('.gm-settings-modal'));
+    const selects = qa('.gm-settings-modal select');
+    assert('settings modal has three selects', selects.length === 3, 'n=' + selects.length);
+    selects[1].value = 'full';
+    selects[1].dispatchEvent(new Event('change', { bubbles: true }));
+    await wait(220);
+    const st1 = window.__store.get('jot-memos:settings');
+    assert('display setting saves from modal', st1 && st1.defaultFullText === true, JSON.stringify(st1));
+    assert('modal stays open after display change', !!q('.gm-settings-modal'));
+    selects[2].value = 'mint';
+    selects[2].dispatchEvent(new Event('change', { bubbles: true }));
+    await wait(160);
+    const st2 = window.__store.get('jot-memos:settings');
+    assert('share template saves from modal', st2 && st2.shareTemplate === 'mint', JSON.stringify(st2));
+    const exportBtn = qa('.gm-settings-modal button').find(b => b.textContent.trim() === '导出 JSON');
+    exportBtn.click();
+    await wait(260);
+    const st3 = window.__store.get('jot-memos:settings');
+    assert('export from modal downloads json', window.__downloads.some(d => /\.json$/.test(d.name)), JSON.stringify(window.__downloads));
+    assert('export from modal marks backup', st3 && st3.lastBackupAt > 0, JSON.stringify(st3));
+    const paste = q('.gm-set-paste');
+    paste.value = '<!-- memo:{"createdMs":1766010000000,"pinned":false,"archived":false} -->\n原有小记 #测试\n\n<!-- memo:{"createdMs":1766011000000,"pinned":false,"archived":false} -->\n导入的新小记 #导入\n';
+    const importBtn = qa('.gm-settings-modal button').find(b => b.textContent.trim() === '导入粘贴内容');
+    importBtn.click();
+    await wait(400);
+    const memos = () => Array.from(window.__store.entries()).filter(([k]) => k.indexOf('jot-memos:memo:') === 0).map(([, v]) => v);
+    assert('import adds new and skips duplicate', memos().length === 2 && memos().some(m => m.body === '导入的新小记 #导入'), 'n=' + memos().length);
+    assert('imported memo rendered', qa('.gm-card').length === 2, 'cards=' + qa('.gm-card').length);
+    q('.gm-settings-modal .gm-modal-x').click();
+    await wait(90);
+    assert('settings modal closes with x', !q('.gm-settings-modal'));
+    await openSettings();
+    const langSelect = q('.gm-settings-modal select');
+    langSelect.value = 'en';
+    langSelect.dispatchEvent(new Event('change', { bubbles: true }));
+    await wait(400);
+    const st4 = window.__store.get('jot-memos:settings');
+    assert('language saves from modal', st4 && st4.language === 'en', JSON.stringify(st4));
+    assert('language change rebuilds panel', q('.gm-title') && q('.gm-title').textContent === 'Jot Memos', q('.gm-title') && q('.gm-title').textContent);
+    assert('language change closes modal', !q('.gm-settings-modal'));
+    q('button[aria-label="More"]').click();
+    await wait(60);
+    const enSettings = qa('.gm-more-item').find(b => b.textContent.trim() === 'Settings');
+    enSettings.click();
+    await wait(140);
+    assert('settings modal opens in english', !!q('.gm-settings-modal'));
+    press(document, 'Escape');
+    await wait(90);
+    assert('settings modal closes with escape', !q('.gm-settings-modal'));
+"""
+
 
 def run_suite(title, page, store, body):
     harness = (
@@ -748,6 +810,10 @@ def main():
             "jot-memos:memo:20261218-100000-aaaaaa": {"id": "20261218-100000-aaaaaa", "createdMs": 1766010000000, "body": "带悬浮提示的小记", "pinned": False, "archived": False},
             "jot-memos:memo:20261218-100100-bbbbbb": {"id": "20261218-100100-bbbbbb", "createdMs": 1766010060000, "body": "已归档的小记", "pinned": False, "archived": True},
         }, TOOLTIP_TEST),
+        ("settings modal", "app.html", {
+            "jot-memos:settings": {"language": "zh", "defaultFullText": False, "shareTemplate": "paper", "lastBackupAt": 9999999999999},
+            "jot-memos:memo:a": {"id": "a", "createdMs": 1766010000000, "body": "原有小记 #测试", "pinned": False, "archived": False},
+        }, SETTINGS_MODAL_TEST),
     ]
     total_pass, total_fail = 0, 0
     for title, page, store, body in suites:

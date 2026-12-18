@@ -2172,13 +2172,111 @@ input.gm-folder-input {
   opacity: 0.45;
   cursor: default;
 }
+/* 面板内设置弹窗：与独立设置页共用同一份存储 */
+.gm-modal.gm-settings-modal {
+  width: 460px;
+  max-width: 92vw;
+  padding: 18px;
+  border-radius: 16px;
+}
+.gm-set-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: min(78vh, 620px);
+  overflow-y: auto;
+  padding-right: 2px;
+}
+.gm-set-h2 {
+  margin: 6px 0 0;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .04em;
+  color: var(--gm-muted);
+}
+.gm-set-h2:first-child { margin-top: 0; }
+.gm-set-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 9px 11px;
+  border: 1px solid color-mix(in srgb, var(--gm-border) 78%, transparent);
+  border-radius: 10px;
+  background: light-dark(#ffffff, var(--gm-card));
+}
+.gm-set-row-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.gm-set-row-title { font-size: 12.5px; font-weight: 500; color: var(--gm-fg); }
+.gm-set-row-desc { font-size: 11px; line-height: 1.4; color: var(--gm-muted); }
+.gm-set-row-control { flex: 0 0 auto; }
+.gm-set-select {
+  height: 29px;
+  min-width: 128px;
+  padding: 0 8px;
+  border: 1px solid var(--gm-border);
+  border-radius: 8px;
+  background: var(--gm-bg);
+  color: var(--gm-fg);
+  font-size: 12px;
+  cursor: pointer;
+  outline: none;
+}
+.gm-set-select:focus { border-color: var(--gm-primary); }
+.gm-set-desc { font-size: 11.5px; line-height: 1.5; color: var(--gm-muted); }
+.gm-set-status {
+  padding: 7px 9px;
+  border: 1px solid color-mix(in srgb, var(--gm-border) 70%, transparent);
+  border-radius: 8px;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--gm-muted);
+}
+.gm-set-status.is-warn {
+  color: color-mix(in srgb, var(--gm-yellow) 72%, var(--gm-fg));
+  border-color: color-mix(in srgb, var(--gm-yellow) 42%, transparent);
+  background: color-mix(in srgb, var(--gm-yellow) 14%, transparent);
+}
+.gm-set-btns { display: flex; flex-wrap: wrap; gap: 6px; }
+.gm-set-btn {
+  height: 29px;
+  padding: 0 11px;
+  border: 1px solid var(--gm-border);
+  border-radius: 8px;
+  background: var(--gm-bg);
+  color: var(--gm-fg);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.gm-set-btn:hover { background: var(--gm-hover); }
+.gm-set-paste {
+  width: 100%;
+  min-height: 58px;
+  padding: 7px 9px;
+  border: 1px solid var(--gm-border);
+  border-radius: 8px;
+  background: light-dark(#ffffff, var(--gm-card));
+  color: var(--gm-fg);
+  font-size: 12px;
+  line-height: 1.45;
+  resize: vertical;
+  outline: none;
+}
+.gm-set-paste:focus { border-color: var(--gm-primary); }
+.gm-set-paste-btn { align-self: flex-start; }
+.gm-set-about { font-size: 11px; line-height: 1.5; color: var(--gm-faint); }
 
 </style>
 </head>
 <body>
 <div id="app" class="gm-view"></div>
 <script>
-window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><path d=\"M21 9a2.4 2.4 0 0 0-.706-1.706l-3.588-3.588A2.4 2.4 0 0 0 15 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2z\" /><path d=\"M15 3v5a1 1 0 0 0 1 1h5\" /></svg>", "search": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><path d=\"m21 21-4.34-4.34\" /><circle cx=\"11\" cy=\"11\" r=\"8\" /></svg>", "archive": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><rect width=\"20\" height=\"5\" x=\"2\" y=\"3\" rx=\"1\" /><path d=\"M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8\" /><path d=\"M10 12h4\" /></svg>", "arrow-left": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><path d=\"m12 19-7-7 7-7\" /><path d=\"M19 12H5\" /></svg>", "more-horizontal": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><circle cx=\"12\" cy=\"12\" r=\"1\" /><circle cx=\"19\" cy=\"12\" r=\"1\" /><circle cx=\"5\" cy=\"12\" r=\"1\" /></svg>", "check": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><path d=\"M20 6 9 17l-5-5\" /></svg>", "chevrons-down": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><path d=\"m7 6 5 5 5-5\" /><path d=\"m7 13 5 5 5-5\" /></svg>", "chevrons-up": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><path d=\"m17 11-5-5-5 5\" /><path d=\"m17 18-5-5-5 5\" /></svg>", "keyboard": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><path d=\"M10 8h.01\" /><path d=\"M12 12h.01\" /><path d=\"M14 8h.01\" /><path d=\"M16 12h.01\" /><path d=\"M18 8h.01\" /><path d=\"M6 8h.01\" /><path d=\"M7 16h10\" /><path d=\"M8 12h.01\" /><rect width=\"20\" height=\"16\" x=\"2\" y=\"4\" rx=\"2\" /></svg>", "refresh-cw": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><path d=\"M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8\" /><path d=\"M21 3v5h-5\" /><path d=\"M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16\" /><path d=\"M8 16H3v5\" /></svg>", "x": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><path d=\"M18 6 6 18\" /><path d=\"m6 6 12 12\" /></svg>", "arrow-up": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><path d=\"m5 12 7-7 7 7\" /><path d=\"M12 19V5\" /></svg>", "hash": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><line x1=\"4\" x2=\"20\" y1=\"9\" y2=\"9\" /><line x1=\"4\" x2=\"20\" y1=\"15\" y2=\"15\" /><line x1=\"10\" x2=\"8\" y1=\"3\" y2=\"21\" /><line x1=\"16\" x2=\"14\" y1=\"3\" y2=\"21\" /></svg>", "bold": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><path d=\"M6 12h9a4 4 0 0 1 0 8H7a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h7a4 4 0 0 1 0 8\" /></svg>", "list": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><path d=\"M3 5h.01\" /><path d=\"M3 12h.01\" /><path d=\"M3 19h.01\" /><path d=\"M8 5h13\" /><path d=\"M8 12h13\" /><path d=\"M8 19h13\" /></svg>", "list-ordered": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><path d=\"M11 5h10\" /><path d=\"M11 12h10\" /><path d=\"M11 19h10\" /><path d=\"M4 4h1v5\" /><path d=\"M4 9h2\" /><path d=\"M6.5 20H3.4c0-1 2.6-1.925 2.6-3.5a1.5 1.5 0 0 0-2.6-1.02\" /></svg>", "square-check": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\" /><path d=\"m16 9-5.5 5.5L8 12\" /></svg>", "pin": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><path d=\"M12 17v5\" /><path d=\"M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z\" /></svg>", "pin-off": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><path d=\"M12 17v5\" /><path d=\"M15 9.34V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H7.89\" /><path d=\"m2 2 20 20\" /><path d=\"M9 9v1.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h11\" /></svg>", "share-2": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><circle cx=\"18\" cy=\"5\" r=\"3\" /><circle cx=\"6\" cy=\"12\" r=\"3\" /><circle cx=\"18\" cy=\"19\" r=\"3\" /><line x1=\"8.59\" x2=\"15.42\" y1=\"13.51\" y2=\"17.49\" /><line x1=\"15.41\" x2=\"8.59\" y1=\"6.51\" y2=\"10.49\" /></svg>", "trash-2": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><path d=\"M10 11v6\" /><path d=\"M14 11v6\" /><path d=\"M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6\" /><path d=\"M3 6h18\" /><path d=\"M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2\" /></svg>", "chevron-down": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><path d=\"m6 9 6 6 6-6\" /></svg>", "chevron-up": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><path d=\"m18 15-6-6-6 6\" /></svg>", "rotate-ccw": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\" /><path d=\"M3 3v5h5\" /></svg>", "send": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><path d=\"M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z\" /><path d=\"m21.854 2.147-10.94 10.939\" /></svg>", "pencil": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z\"/><path d=\"m15 5 4 4\"/></svg>"};
+window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><path d=\"M21 9a2.4 2.4 0 0 0-.706-1.706l-3.588-3.588A2.4 2.4 0 0 0 15 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2z\" /><path d=\"M15 3v5a1 1 0 0 0 1 1h5\" /></svg>", "search": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><path d=\"m21 21-4.34-4.34\" /><circle cx=\"11\" cy=\"11\" r=\"8\" /></svg>", "archive": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><rect width=\"20\" height=\"5\" x=\"2\" y=\"3\" rx=\"1\" /><path d=\"M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8\" /><path d=\"M10 12h4\" /></svg>", "arrow-left": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><path d=\"m12 19-7-7 7-7\" /><path d=\"M19 12H5\" /></svg>", "more-horizontal": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><circle cx=\"12\" cy=\"12\" r=\"1\" /><circle cx=\"19\" cy=\"12\" r=\"1\" /><circle cx=\"5\" cy=\"12\" r=\"1\" /></svg>", "check": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><path d=\"M20 6 9 17l-5-5\" /></svg>", "chevrons-down": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><path d=\"m7 6 5 5 5-5\" /><path d=\"m7 13 5 5 5-5\" /></svg>", "chevrons-up": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><path d=\"m17 11-5-5-5 5\" /><path d=\"m17 18-5-5-5 5\" /></svg>", "keyboard": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><path d=\"M10 8h.01\" /><path d=\"M12 12h.01\" /><path d=\"M14 8h.01\" /><path d=\"M16 12h.01\" /><path d=\"M18 8h.01\" /><path d=\"M6 8h.01\" /><path d=\"M7 16h10\" /><path d=\"M8 12h.01\" /><rect width=\"20\" height=\"16\" x=\"2\" y=\"4\" rx=\"2\" /></svg>", "refresh-cw": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><path d=\"M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8\" /><path d=\"M21 3v5h-5\" /><path d=\"M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16\" /><path d=\"M8 16H3v5\" /></svg>", "x": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><path d=\"M18 6 6 18\" /><path d=\"m6 6 12 12\" /></svg>", "arrow-up": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><path d=\"m5 12 7-7 7 7\" /><path d=\"M12 19V5\" /></svg>", "hash": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><line x1=\"4\" x2=\"20\" y1=\"9\" y2=\"9\" /><line x1=\"4\" x2=\"20\" y1=\"15\" y2=\"15\" /><line x1=\"10\" x2=\"8\" y1=\"3\" y2=\"21\" /><line x1=\"16\" x2=\"14\" y1=\"3\" y2=\"21\" /></svg>", "bold": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><path d=\"M6 12h9a4 4 0 0 1 0 8H7a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h7a4 4 0 0 1 0 8\" /></svg>", "list": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><path d=\"M3 5h.01\" /><path d=\"M3 12h.01\" /><path d=\"M3 19h.01\" /><path d=\"M8 5h13\" /><path d=\"M8 12h13\" /><path d=\"M8 19h13\" /></svg>", "list-ordered": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><path d=\"M11 5h10\" /><path d=\"M11 12h10\" /><path d=\"M11 19h10\" /><path d=\"M4 4h1v5\" /><path d=\"M4 9h2\" /><path d=\"M6.5 20H3.4c0-1 2.6-1.925 2.6-3.5a1.5 1.5 0 0 0-2.6-1.02\" /></svg>", "square-check": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\" /><path d=\"m16 9-5.5 5.5L8 12\" /></svg>", "pin": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><path d=\"M12 17v5\" /><path d=\"M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z\" /></svg>", "pin-off": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><path d=\"M12 17v5\" /><path d=\"M15 9.34V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H7.89\" /><path d=\"m2 2 20 20\" /><path d=\"M9 9v1.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h11\" /></svg>", "share-2": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><circle cx=\"18\" cy=\"5\" r=\"3\" /><circle cx=\"6\" cy=\"12\" r=\"3\" /><circle cx=\"18\" cy=\"19\" r=\"3\" /><line x1=\"8.59\" x2=\"15.42\" y1=\"13.51\" y2=\"17.49\" /><line x1=\"15.41\" x2=\"8.59\" y1=\"6.51\" y2=\"10.49\" /></svg>", "trash-2": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><path d=\"M10 11v6\" /><path d=\"M14 11v6\" /><path d=\"M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6\" /><path d=\"M3 6h18\" /><path d=\"M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2\" /></svg>", "chevron-down": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><path d=\"m6 9 6 6 6-6\" /></svg>", "chevron-up": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><path d=\"m18 15-6-6-6 6\" /></svg>", "rotate-ccw": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\" /><path d=\"M3 3v5h5\" /></svg>", "send": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" ><path d=\"M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z\" /><path d=\"m21.854 2.147-10.94 10.939\" /></svg>", "pencil": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z\"/><path d=\"m15 5 4 4\"/></svg>", "settings": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/></svg>"};
 /* Jot Memos for Mira — main page script */
 (function () {
   "use strict";
@@ -2186,6 +2284,7 @@ window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\"
   /* ------------------------------------------------------------------ 基础工具 */
 
   const KEY_PREFIX = "jot-memos:";
+  const VERSION = "0.3.0";
   const KEYS = {
     memo: KEY_PREFIX + "memo:",
     settings: KEY_PREFIX + "settings",
@@ -2380,6 +2479,122 @@ window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\"
     const d = new Date(ms);
     if (isNaN(d.getTime())) return "";
     return pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()) + " " + pad2(d.getHours()) + ":" + pad2(d.getMinutes());
+  }
+
+  /* ------------------------------------------------------------------ 设置与备份 */
+
+  function localIso(d) {
+    const tz = -d.getTimezoneOffset();
+    const sign = tz >= 0 ? "+" : "-";
+    const abs = Math.abs(tz);
+    return (
+      d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()) +
+      "T" + pad2(d.getHours()) + ":" + pad2(d.getMinutes()) + ":" + pad2(d.getSeconds()) +
+      sign + pad2(Math.floor(abs / 60)) + ":" + pad2(abs % 60)
+    );
+  }
+
+  function backupStamp(d) {
+    return (
+      d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate()) +
+      "-" + pad2(d.getHours()) + pad2(d.getMinutes())
+    );
+  }
+
+  function fmtBackupTime(ms) {
+    const d = new Date(ms);
+    if (isNaN(d.getTime()) || !ms) return "";
+    return (
+      d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()) +
+      " " + pad2(d.getHours()) + ":" + pad2(d.getMinutes())
+    );
+  }
+
+  function downloadTextFile(filename, text, mime) {
+    const dataUrl = "data:" + (mime || "text/plain") + ";charset=utf-8," + encodeURIComponent(text);
+    const a = document.createElement("a");
+    a.download = filename;
+    a.href = dataUrl;
+    a.style.display = "none";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
+
+  function buildJsonExport(memos) {
+    return JSON.stringify(
+      {
+        app: "jot-memos",
+        format: 1,
+        exportedAt: localIso(new Date()),
+        memos: memos.map((m) => ({
+          created: localIso(new Date(m.createdMs || Date.now())),
+          createdMs: m.createdMs || 0,
+          pinned: !!m.pinned,
+          archived: !!m.archived,
+          body: m.body,
+        })),
+      },
+      null,
+      2
+    );
+  }
+
+  function buildMarkdownExport(memos) {
+    const sorted = memos.slice().sort((a, b) => (a.createdMs || 0) - (b.createdMs || 0));
+    const parts = sorted.map((m) => {
+      const meta = JSON.stringify({ createdMs: m.createdMs || 0, pinned: !!m.pinned, archived: !!m.archived });
+      return "<!-- memo:" + meta + " -->\n" + (m.body || "").trim() + "\n";
+    });
+    return "# Jot Memos backup\n\n" + parts.join("\n");
+  }
+
+  function parseImportText(text) {
+    const raw = String(text || "").trim();
+    if (!raw) return { ok: false, items: [], error: "empty" };
+    if (raw[0] === "{" || raw[0] === "[") {
+      try {
+        const data = JSON.parse(raw);
+        const arr = Array.isArray(data) ? data : data && Array.isArray(data.memos) ? data.memos : null;
+        if (!arr) return { ok: false, items: [], error: "json" };
+        const items = arr
+          .filter((x) => x && typeof x === "object")
+          .map((x) => ({
+            body: String(x.body == null ? "" : x.body).trim(),
+            createdMs: typeof x.createdMs === "number" ? x.createdMs : Date.parse(x.created || "") || Date.now(),
+            pinned: x.pinned === true,
+            archived: x.archived === true,
+          }))
+          .filter((x) => x.body);
+        return { ok: true, items };
+      } catch (e) {
+        return { ok: false, items: [], error: "json" };
+      }
+    }
+    const re = /<!--\s*memo:(\{[\s\S]*?\})\s*-->/g;
+    const items = [];
+    let m;
+    const marks = [];
+    while ((m = re.exec(raw)) !== null) {
+      marks.push({ meta: m[1], bodyStart: m.index + m[0].length, markerStart: m.index });
+    }
+    if (marks.length) {
+      for (let i = 0; i < marks.length; i++) {
+        const end = i + 1 < marks.length ? marks[i + 1].markerStart : raw.length;
+        const body = raw.slice(marks[i].bodyStart, end).replace(/\n+$/, "").trim();
+        if (!body) continue;
+        let meta = {};
+        try { meta = JSON.parse(marks[i].meta) || {}; } catch (e) { meta = {}; }
+        items.push({
+          body,
+          createdMs: typeof meta.createdMs === "number" ? meta.createdMs : Date.now(),
+          pinned: meta.pinned === true,
+          archived: meta.archived === true,
+        });
+      }
+    }
+    if (items.length) return { ok: true, items };
+    return { ok: false, items: [], error: "format" };
   }
 
   /* ------------------------------------------------------------------ 存储 */
@@ -3220,6 +3435,10 @@ window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\"
         setIcon(check, "check");
       }
       this.moreMenuEl.createDiv({ cls: "gm-more-sep" });
+      this.makeMoreItem(this.moreMenuEl, "settings", t("设置", "Settings"), () => {
+        this.closeMoreMenu();
+        this.openSettings();
+      });
       this.makeMoreItem(this.moreMenuEl, "keyboard", t("快捷键", "Shortcuts"), () => {
         this.closeMoreMenu();
         this.openShortcuts();
@@ -4560,12 +4779,12 @@ window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\"
       const days = last ? Math.floor((Date.now() - last) / 86400000) : 0;
       const text = last
         ? t(
-            "已 " + days + " 天没有备份，数据只存在本机。可在「设置 › 插件 › 小记 › 设置」里导出一次。",
-            "No backup for " + days + " days. Data lives only on this computer — export one in Settings › Plugins › Jot Memos › Settings."
+            "已 " + days + " 天没有备份，数据只存在本机。可在右上角「更多 › 设置」里导出一次。",
+            "No backup for " + days + " days. Data lives only on this computer — export one in More › Settings."
           )
         : t(
-            "还没有备份过，数据只存在本机。可在「设置 › 插件 › 小记 › 设置」里导出一次。",
-            "Never backed up. Data lives only on this computer — export one in Settings › Plugins › Jot Memos › Settings."
+            "还没有备份过，数据只存在本机。可在右上角「更多 › 设置」里导出一次。",
+            "Never backed up. Data lives only on this computer — export one in More › Settings."
           );
       const nudge = this.rootEl.createDiv({ cls: "gm-backup-nudge" });
       nudge.createSpan({ cls: "gm-backup-nudge-text", text });
@@ -5053,6 +5272,268 @@ window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\"
         cls: "gm-shortcuts-tip",
         text: t("点击右上角 × 或按 Esc 关闭。", "Click × in the top right or press Esc to close."),
       });
+    }
+
+    openSettings() {
+      const modal = openModal("gm-settings-modal");
+      const head = modal.box.createDiv({ cls: "gm-modal-head" });
+      head.createDiv({ cls: "gm-modal-title", text: t("小记设置", "Jot Memos settings") });
+      const closeBtn = head.createEl("button", {
+        cls: "gm-modal-x",
+        attr: { type: "button", "aria-label": t("关闭", "Close"), title: t("关闭", "Close") },
+      });
+      setIcon(closeBtn, "x");
+      closeBtn.addEventListener("click", () => modal.close());
+
+      const body = modal.box.createDiv({ cls: "gm-set-body" });
+      const addSection = (title) => body.createDiv({ cls: "gm-set-h2", text: title });
+      const addRow = (title, desc, control) => {
+        const row = body.createDiv({ cls: "gm-set-row" });
+        const textWrap = row.createDiv({ cls: "gm-set-row-text" });
+        textWrap.createDiv({ cls: "gm-set-row-title", text: title });
+        if (desc) textWrap.createDiv({ cls: "gm-set-row-desc", text: desc });
+        const controlWrap = row.createDiv({ cls: "gm-set-row-control" });
+        controlWrap.appendChild(control);
+        return row;
+      };
+      const makeSelect = (options, value, onChange) => {
+        const sel = document.createElement("select");
+        sel.className = "gm-set-select";
+        for (const opt of options) {
+          const o = document.createElement("option");
+          o.value = opt.value;
+          o.textContent = opt.label;
+          if (opt.value === value) o.selected = true;
+          sel.appendChild(o);
+        }
+        sel.addEventListener("change", () => {
+          Promise.resolve(onChange(sel.value)).catch((e) => toast(String((e && e.message) || e)));
+        });
+        return sel;
+      };
+
+      addSection(t("常规", "General"));
+      addRow(
+        t("界面语言", "Interface language"),
+        t("默认跟随 Mira，也可手动指定。", "Follows Mira by default; you can force one."),
+        makeSelect(
+          [
+            { value: "auto", label: t("自动", "Auto") },
+            { value: "zh", label: "简体中文" },
+            { value: "en", label: "English" },
+          ],
+          this.settings.language,
+          async (val) => {
+            this.settings.language = val;
+            await this.saveSettings();
+            applyUiLanguage(val);
+            this._lastLang = UI_LANG;
+            modal.close();
+            await this.rebuildUi();
+          }
+        )
+      );
+      addRow(
+        t("默认展示方式", "Default card display"),
+        t("与右上角菜单及 Mira 插件设置页同步。", "Synced with the More menu and Mira plugin settings."),
+        makeSelect(
+          [
+            { value: "collapse", label: t("默认收起", "Collapsed by default") },
+            { value: "full", label: t("默认全文", "Full text by default") },
+          ],
+          this.settings.defaultFullText ? "full" : "collapse",
+          async (val) => {
+            await this.setDefaultFullText(val === "full");
+          }
+        )
+      );
+      addRow(
+        t("默认分享模板", "Default share template"),
+        t("分享为图片时默认选中的样式。", "Pre-selected when sharing a memo as an image."),
+        makeSelect(
+          SHARE_TEMPLATES.map((x) => ({ value: x.id, label: shareTemplateName(x) })),
+          this.settings.shareTemplate,
+          async (val) => {
+            this.settings.shareTemplate = val;
+            await this.saveSettings();
+          }
+        )
+      );
+
+      addSection(t("数据备份", "Backup"));
+      body.createDiv({
+        cls: "gm-set-desc",
+        text: t(
+          "小记只保存在本机插件存储。导出 JSON / Markdown 备份；导入会追加新小记，并跳过重复条目。",
+          "Memos stay in local plugin storage. Export JSON / Markdown; import appends new memos and skips duplicates."
+        ),
+      });
+      const statusEl = body.createDiv({ cls: "gm-set-status" });
+      const updateStatus = () => {
+        const hasMemos = this.memos.length > 0;
+        const last = this.settings.lastBackupAt || 0;
+        const warn = hasMemos && (!last || Date.now() - last > BACKUP_INTERVAL_MS);
+        let textVal;
+        if (!hasMemos) {
+          textVal = t(
+            "还没有小记。记下几条后再回来导出备份。",
+            "No memos yet. Come back and export a backup once you have written some."
+          );
+        } else if (!last) {
+          textVal = t(
+            "还没有备份过。数据只存在本机，建议导出一次。",
+            "Never backed up yet. Data lives only on this computer — export a backup."
+          );
+        } else {
+          const base = t("上次备份：" + fmtBackupTime(last), "Last backup: " + fmtBackupTime(last));
+          if (warn) {
+            const days = Math.floor((Date.now() - last) / 86400000);
+            textVal = base + t("（已 " + days + " 天没备份，建议再导出一次）", " (" + days + " days ago — export again)");
+          } else {
+            textVal = base;
+          }
+        }
+        statusEl.textContent = textVal;
+        statusEl.classList.toggle("is-warn", warn);
+      };
+      updateStatus();
+
+      const btnRow = body.createDiv({ cls: "gm-set-btns" });
+      const exportJsonBtn = btnRow.createEl("button", {
+        cls: "gm-set-btn",
+        text: t("导出 JSON", "Export JSON"),
+        attr: { type: "button" },
+      });
+      const exportMdBtn = btnRow.createEl("button", {
+        cls: "gm-set-btn",
+        text: t("导出 Markdown", "Export Markdown"),
+        attr: { type: "button" },
+      });
+      const doExport = async (kind) => {
+        const memos = await this.loadMemos();
+        if (!memos.length) {
+          toast(t("还没有小记可导出", "No memos to export yet"));
+          return;
+        }
+        const stamp = backupStamp(new Date());
+        if (kind === "json") {
+          downloadTextFile("jot-memos-backup-" + stamp + ".json", buildJsonExport(memos), "application/json");
+        } else {
+          downloadTextFile("jot-memos-backup-" + stamp + ".md", buildMarkdownExport(memos), "text/markdown");
+        }
+        this.settings.lastBackupAt = Date.now();
+        await this.saveSettings();
+        updateStatus();
+        if (this.backupNudgeEl) {
+          this.backupNudgeEl.remove();
+          this.backupNudgeEl = null;
+        }
+        toast(t("已导出 " + memos.length + " 条小记", "Exported " + memos.length + " memos"));
+      };
+      exportJsonBtn.addEventListener("click", () => doExport("json"));
+      exportMdBtn.addEventListener("click", () => doExport("md"));
+
+      const fileRow = body.createDiv({ cls: "gm-set-btns" });
+      const fileBtn = fileRow.createEl("button", {
+        cls: "gm-set-btn",
+        text: t("导入备份文件", "Import backup file"),
+        attr: { type: "button" },
+      });
+      const fileInput = document.createElement("input");
+      fileInput.type = "file";
+      fileInput.accept = ".json,.md,application/json,text/markdown,text/plain";
+      fileInput.style.display = "none";
+      body.appendChild(fileInput);
+      fileBtn.addEventListener("click", () => fileInput.click());
+      fileInput.addEventListener("change", async () => {
+        const f = fileInput.files && fileInput.files[0];
+        if (!f) return;
+        try {
+          const text = await f.text();
+          const ok = await this.importBackupText(text);
+          if (ok) {
+            await this.refresh();
+            updateStatus();
+          }
+        } catch (e) {
+          toast(t("读取文件失败", "Failed to read the file"));
+        }
+        fileInput.value = "";
+      });
+
+      const pasteArea = body.createEl("textarea", {
+        cls: "gm-set-paste",
+        attr: {
+          rows: "3",
+          placeholder: t("或把导出的 JSON / Markdown 文本粘贴到这里", "Or paste exported JSON / Markdown here"),
+        },
+      });
+      const pasteBtn = body.createEl("button", {
+        cls: "gm-set-btn gm-set-paste-btn",
+        text: t("导入粘贴内容", "Import pasted text"),
+        attr: { type: "button" },
+      });
+      pasteBtn.addEventListener("click", async () => {
+        const text = pasteArea.value.trim();
+        if (!text) {
+          toast(t("先粘贴备份内容", "Paste the backup first"));
+          return;
+        }
+        const ok = await this.importBackupText(text);
+        if (ok) {
+          pasteArea.value = "";
+          await this.refresh();
+          updateStatus();
+        }
+      });
+
+      addSection(t("关于", "About"));
+      body.createDiv({
+        cls: "gm-set-about",
+        text: t(
+          "设置与 Mira 的「设置 › 插件 › 小记 › 设置」共用同一份数据。版本 " + VERSION + " · 数据只保存在本机插件存储。",
+          "Shares the same settings as Mira's Settings › Plugins › Jot Memos › Settings. Version " + VERSION + " · Data stays in local plugin storage."
+        ),
+      });
+    }
+
+    async importBackupText(text) {
+      const parsed = parseImportText(text);
+      if (!parsed.ok) {
+        toast(t("没有识别到可导入的小记", "No importable memos found"));
+        return false;
+      }
+      const existing = await this.loadMemos();
+      const seen = new Set(existing.map((m) => (m.createdMs || 0) + "|" + (m.body || "").trim()));
+      let added = 0;
+      let skipped = 0;
+      for (const item of parsed.items) {
+        const key = (item.createdMs || 0) + "|" + item.body.trim();
+        if (seen.has(key)) {
+          skipped++;
+          continue;
+        }
+        seen.add(key);
+        const now = new Date();
+        const id = memoStamp(now) + "-" + Math.random().toString(36).slice(2, 8);
+        const memo = {
+          id,
+          createdMs: item.createdMs || now.getTime(),
+          body: item.body.trim(),
+          pinned: !!item.pinned,
+          archived: !!item.archived,
+        };
+        const ok = await storageSet(KEYS.memo + id, memo);
+        if (!ok) break;
+        added++;
+      }
+      toast(
+        t(
+          "已导入 " + added + " 条" + (skipped ? "，跳过 " + skipped + " 条重复" : ""),
+          "Imported " + added + (skipped ? ", skipped " + skipped + " duplicates" : "")
+        )
+      );
+      return true;
     }
 
     async startEditCard(card, memo, bodyEl, footEl) {

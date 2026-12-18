@@ -32,7 +32,7 @@ Obsidian 插件 jot-memos（v1.0.1）已经有完整的速记体验，但只能�
 |---|---|---|
 | 收件箱顶栏弹层 | `contributes.slots[slot=inbox.header]`，`ui: capture.html`，width 420 / maxHeight 520 | 快速记一条、看最近 5 条 |
 | 独立面板页 | `contributes.apps[id=memos]`，`ui: app.html`，desktop + web | 完整管理 |
-| 设置页 | `contributes.settings.ui` | 偏好与备份 |
+| 设置页 | `contributes.settings.ui`；同一套设置在面板右上角「⋯ › 设置」弹窗中也有一份 | 偏好与备份，两处共用 `jot-memos:settings` |
 | 小记面板（会话可绑定） | `contributes.apps[id=memos, scope=session]`，`ui: app.html`，desktop + web，含 `prompts` | 管理小记；在会话内打开时额外提供「发给智能体」模式 |
 
 ## 权限与发送
