@@ -547,6 +547,62 @@ SEND_UNBOUND = r"""
     assert('unbound hides per-card send', qa('.gm-card button[aria-label="发送智能体"]').length === 0);
 """
 
+TAG_MANAGE_TEST = r"""
+    await wait(350);
+    const manageBtn = q('.gm-tagbar button[aria-label="管理标签"]');
+    assert('tag manage button visible', !!manageBtn && getComputedStyle(manageBtn).display !== 'none');
+    manageBtn.click();
+    await wait(80);
+    let manager = q('.gm-tag-manager');
+    assert('tag manager opens', manager && manager.classList.contains('is-open'));
+    let rows = qa('.gm-tag-manager .gm-tag-row');
+    assert('tag manager lists tags', rows.length === 2, rows.length);
+    let workRow = rows.find(r => r.querySelector('.gm-tag-row-name').textContent === '#工作');
+    assert('tag manager shows count', workRow && workRow.querySelector('.gm-tag-row-count').textContent === '2');
+    workRow.querySelector('button[aria-label="编辑标签"]').click();
+    await wait(80);
+    const editInput = q('.gm-tag-edit-input');
+    assert('tag rename modal prefilled', !!editInput && editInput.value === '工作', editInput && editInput.value);
+    assert('tag manager closed before rename modal', !q('.gm-tag-manager.is-open'));
+    editInput.value = '';
+    q('.gm-tag-edit-save').click();
+    await wait(40);
+    assert('tag rename rejects empty name', !!q('.gm-tag-edit-error').textContent.trim() && !!q('.gm-tag-edit-input'));
+    editInput.value = '#测试';
+    q('.gm-tag-edit-save').click();
+    await wait(220);
+    assert('tag rename modal closes', !q('.gm-tag-edit-modal'));
+    const memoA = window.__store.get('jot-memos:memo:a');
+    const memoB = window.__store.get('jot-memos:memo:b');
+    const memoC = window.__store.get('jot-memos:memo:c');
+    assert('tag rename updates active memos', memoA.body === '第一条 #测试 #项目' && memoB.body === '第二条 #测试， 后面', JSON.stringify([memoA.body, memoB.body]));
+    assert('tag rename updates archived memo', memoC.body === '归档 #测试', memoC.body);
+    assert('tag rename updates tag bar', qa('.gm-tag-chip').some(c => c.textContent.indexOf('#测试') >= 0) && !qa('.gm-tag-chip').some(c => c.textContent.indexOf('#工作') >= 0));
+
+    q('.gm-tagbar button[aria-label="管理标签"]').click();
+    await wait(80);
+    rows = qa('.gm-tag-manager .gm-tag-row');
+    const testRow = rows.find(r => r.querySelector('.gm-tag-row-name').textContent === '#测试');
+    assert('renamed tag appears in manager', !!testRow);
+    testRow.querySelector('button[aria-label="删除标签"]').click();
+    await wait(80);
+    const confirm = q('.gm-confirm-modal');
+    assert('tag delete shows confirm with total count', confirm && confirm.textContent.indexOf('删除标签 #测试') >= 0 && /3 条/.test(confirm.textContent), confirm && confirm.textContent);
+    q('.gm-confirm-modal button.mod-warning').click();
+    await wait(220);
+    const afterA = window.__store.get('jot-memos:memo:a');
+    const afterB = window.__store.get('jot-memos:memo:b');
+    const afterC = window.__store.get('jot-memos:memo:c');
+    assert('tag delete removes tag from active memos', afterA.body === '第一条 #项目' && afterB.body === '第二条， 后面', JSON.stringify([afterA.body, afterB.body]));
+    assert('tag delete removes tag from archived memo', afterC.body === '归档', afterC.body);
+    assert('tag delete keeps memos and removes chip', qa('.gm-card').length === 2 && !qa('.gm-tag-chip').some(c => c.textContent.indexOf('#测试') >= 0));
+
+    q('.gm-tagbar button[aria-label="管理标签"]').click();
+    await wait(80);
+    rows = qa('.gm-tag-manager .gm-tag-row');
+    assert('tag manager reflects deletion', rows.length === 1 && rows[0].querySelector('.gm-tag-row-name').textContent === '#项目', rows.map(r => r.textContent).join(','));
+"""
+
 LIST_MARK_TEST = r"""
     await wait(350);
     const rendered = q('.gm-md-marker');
@@ -672,6 +728,12 @@ def main():
             "jot-memos:memo:20261218-100100-bbbbbb": {"id": "20261218-100100-bbbbbb", "createdMs": 1766010060000, "body": "超长" + "很长" * 2100, "pinned": False, "archived": False},
             "jot-memos:memo:20261218-100200-cccccc": {"id": "20261218-100200-cccccc", "createdMs": 1766010120000, "body": "归档小记", "pinned": False, "archived": True},
         }, CARD_SEND_TEST),
+        ("tag manage", "app.html", {
+            "jot-memos:settings": {"language": "zh", "lastBackupAt": 9999999999999},
+            "jot-memos:memo:a": {"id": "a", "createdMs": 1766010000000, "body": "第一条 #工作 #项目", "pinned": False, "archived": False},
+            "jot-memos:memo:b": {"id": "b", "createdMs": 1766010060000, "body": "第二条 #工作， 后面", "pinned": False, "archived": False},
+            "jot-memos:memo:c": {"id": "c", "createdMs": 1766010120000, "body": "归档 #工作", "pinned": False, "archived": True},
+        }, TAG_MANAGE_TEST),
         ("list marker color", "app.html", {
             "jot-memos:settings": {"language": "zh"},
             "jot-memos:memo:20261218-100000-aaaaaa": {"id": "20261218-100000-aaaaaa", "createdMs": 1766010000000, "body": "1. 第一项\n2. 第二项", "pinned": False, "archived": False},

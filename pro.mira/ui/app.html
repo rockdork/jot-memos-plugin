@@ -566,6 +566,103 @@ button.gm-action-pill.is-active {
   color: var(--gm-faint);
 }
 
+.gm-tag-manager {
+  padding: 6px;
+  gap: 2px;
+  border-radius: 12px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05), 0 10px 28px rgba(0, 0, 0, 0.14);
+}
+
+.gm-tag-row {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  border-radius: 8px;
+  transition: background 0.12s ease;
+}
+
+.gm-tag-row:hover {
+  background: var(--gm-hover);
+}
+
+.gm-tag-row.is-active {
+  background: color-mix(in srgb, var(--gm-primary) 12%, transparent);
+}
+
+.gm-tag-row-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 6px 0 8px;
+  border: none !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  color: var(--gm-fg);
+  font-size: 13px;
+  font-weight: 400;
+  text-align: left;
+  cursor: pointer;
+}
+
+.gm-tag-row.is-active .gm-tag-row-label {
+  color: var(--gm-primary);
+}
+
+.gm-tag-row-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gm-tag-row-count {
+  flex: 0 0 auto;
+  font-size: 11px;
+  color: var(--gm-faint);
+}
+
+.gm-tag-row-btn {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none !important;
+  box-shadow: none !important;
+  border-radius: 6px;
+  background: transparent !important;
+  color: var(--gm-muted);
+  cursor: pointer;
+  opacity: 0.55;
+  transition: background 0.12s ease, color 0.12s ease, opacity 0.12s ease;
+}
+
+.gm-tag-row:hover .gm-tag-row-btn {
+  opacity: 1;
+}
+
+.gm-tag-row-btn:hover {
+  background: var(--gm-hover) !important;
+  color: var(--gm-fg);
+}
+
+.gm-tag-row-btn.is-danger:hover {
+  background: color-mix(in srgb, var(--gm-red) 12%, transparent) !important;
+  color: var(--gm-red);
+}
+
+.gm-tag-row-btn svg {
+  width: 14px;
+  height: 14px;
+}
+
 .gm-tag-chip {
   flex: 0 0 auto;
   font-size: 11.5px;
@@ -1049,6 +1146,61 @@ button.gm-tag-chip.is-active {
 
 .gm-modal.gm-confirm-modal .gm-confirm-btns button.mod-warning:hover {
   filter: brightness(1.08);
+}
+
+.gm-modal.gm-confirm-modal .gm-confirm-btns button.mod-accent {
+  background: var(--gm-primary);
+  color: var(--gm-on-primary);
+  border: none;
+}
+
+.gm-modal.gm-confirm-modal .gm-confirm-btns button.mod-accent:hover {
+  background: var(--gm-primary-hover);
+}
+
+.gm-tag-edit-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 38px;
+  margin: 2px 0 4px;
+  padding: 0 10px;
+  border: 1px solid var(--gm-border);
+  border-radius: 10px;
+  background: var(--gm-card);
+  transition: border-color 0.12s ease, box-shadow 0.12s ease;
+}
+
+.gm-tag-edit-wrap:focus-within {
+  border-color: var(--gm-primary);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--gm-primary) 15%, transparent);
+}
+
+.gm-tag-edit-hash {
+  flex: 0 0 auto;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--gm-muted);
+}
+
+.gm-tag-edit-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  padding: 0 !important;
+  border: none !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  color: var(--gm-fg);
+  font-size: 13.5px;
+  outline: none;
+}
+
+.gm-tag-edit-error {
+  min-height: 16px;
+  margin-bottom: 6px;
+  font-size: 11.5px;
+  color: var(--gm-red);
 }
 
 /* ------------------------------------------------------------------ 搜索条 */
@@ -2191,6 +2343,41 @@ window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\"
     return Array.from(tags);
   }
 
+  function cleanTagName(raw) {
+    return String(raw || "").replace(/[，。,.!?！？；;：:、）)】\]]+$/g, "");
+  }
+
+  function rewriteMemoTag(body, oldTag, newTag) {
+    const src = String(body || "");
+    const hasNew = !!newTag && extractMemoTags(src).includes(newTag);
+    const marker = "\u0000";
+    let changed = false;
+    MEMO_TAG_RE.lastIndex = 0;
+    let out = src.replace(MEMO_TAG_RE, (raw, name) => {
+      const clean = cleanTagName(name);
+      if (clean !== oldTag) return raw;
+      changed = true;
+      const trail = raw.slice(1 + clean.length);
+      if (!newTag || hasNew) return marker + trail;
+      return "#" + newTag + trail;
+    });
+    if (!changed) return src;
+    if (!newTag || hasNew) {
+      out = out.split("\n").map((line) => {
+        if (line.indexOf(marker) < 0) return line;
+        line = line.replace(/[ \t]*\u0000[ \t]*/g, (match, offset, str) => {
+          const before = str[offset - 1] || "";
+          const after = str[offset + match.length] || "";
+          const hasBefore = !!before && !/[ \t]/.test(before);
+          const afterIsWord = !!after && !/[ \t，。,.!?！？；;：:、）)】\]]/.test(after);
+          return hasBefore && afterIsWord ? " " : "";
+        });
+        return line.replace(/[ \t]+$/, "");
+      }).join("\n");
+    }
+    return out;
+  }
+
   function memoSlug(text) {
     const s = (text || "")
       .replace(MEMO_TAG_RE, " ")
@@ -2744,6 +2931,7 @@ window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\"
       this._sendingMemo = false;
       this._sessionBound = false;
       this._sessionUnavailable = false;
+      this.tagManageBtnEl = null;
     }
 
     async init() {
@@ -3075,6 +3263,14 @@ window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\"
         ) {
           this.closeTagMenu();
         }
+        if (
+          this.tagManagerEl &&
+          this.tagManagerEl.classList.contains("is-open") &&
+          !this.tagManagerEl.contains(evt.target) &&
+          !(this.tagManageBtnEl && this.tagManageBtnEl.contains(evt.target))
+        ) {
+          this.closeTagManager();
+        }
       };
       document.addEventListener("mousedown", this.outsideHandler);
 
@@ -3151,6 +3347,7 @@ window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\"
 
       this.tagBarEl = root.createDiv({ cls: "gm-tagbar" });
       this.tagMenuEl = document.body.createDiv({ cls: "gm-tag-menu" });
+      this.tagManagerEl = document.body.createDiv({ cls: "gm-tag-menu gm-tag-manager" });
       this.listEl = root.createDiv({ cls: "gm-list" });
       this.sendBarEl = root.createDiv({ cls: "gm-send-bar" });
       this.sendBarEl.style.display = "none";
@@ -3253,9 +3450,14 @@ window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\"
       if (this.tagMenuEl) this.tagMenuEl.classList.remove("is-open");
     }
 
+    closeTagManager() {
+      if (this.tagManagerEl) this.tagManagerEl.classList.remove("is-open");
+    }
+
     openTagMenu() {
       if (!this.tagMenuEl) return;
       this.closeMoreMenu();
+      this.closeTagManager();
       const el = this.tagMenuEl;
       el.empty();
       const entries = Array.from((this._tagCounts || new Map()).entries()).sort(
@@ -3293,6 +3495,202 @@ window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\"
     toggleTagMenu() {
       if (this.tagMenuEl && this.tagMenuEl.classList.contains("is-open")) this.closeTagMenu();
       else this.openTagMenu();
+    }
+
+    openTagManager() {
+      if (!this.tagManagerEl) return;
+      this.closeMoreMenu();
+      this.closeTagMenu();
+      const el = this.tagManagerEl;
+      el.empty();
+      const entries = Array.from((this._tagCounts || new Map()).entries()).sort(
+        (a, b) => b[1] - a[1] || a[0].localeCompare(b[0])
+      );
+      for (const [tag, count] of entries) {
+        const row = el.createDiv({ cls: "gm-tag-row" + (this.activeTag === tag ? " is-active" : "") });
+        const main = row.createEl("button", {
+          cls: "gm-tag-row-label",
+          attr: { type: "button", "aria-label": t("筛选标签 #" + tag, "Filter by #" + tag) },
+        });
+        main.createSpan({ cls: "gm-tag-row-name", text: "#" + tag });
+        main.createSpan({ cls: "gm-tag-row-count", text: String(count) });
+        main.addEventListener("click", (evt) => {
+          evt.preventDefault();
+          evt.stopPropagation();
+          this.activeTag = tag;
+          this.closeTagManager();
+          this._revealActiveTag = true;
+          this.render();
+        });
+        const editBtn = row.createEl("button", {
+          cls: "gm-tag-row-btn",
+          attr: { type: "button", "aria-label": t("编辑标签", "Edit tag"), title: t("编辑标签", "Edit tag") },
+        });
+        setIcon(editBtn, "pencil");
+        editBtn.addEventListener("click", (evt) => {
+          evt.preventDefault();
+          evt.stopPropagation();
+          this.closeTagManager();
+          this.openTagRename(tag);
+        });
+        const delBtn = row.createEl("button", {
+          cls: "gm-tag-row-btn is-danger",
+          attr: { type: "button", "aria-label": t("删除标签", "Delete tag"), title: t("删除标签", "Delete tag") },
+        });
+        setIcon(delBtn, "trash-2");
+        delBtn.addEventListener("click", (evt) => {
+          evt.preventDefault();
+          evt.stopPropagation();
+          this.closeTagManager();
+          this.confirmDeleteTag(tag);
+        });
+      }
+      el.classList.add("is-open");
+      const btn = this.tagManageBtnEl;
+      if (btn) {
+        const rect = btn.getBoundingClientRect();
+        const width = 224;
+        const maxH = Math.min(280, window.innerHeight - 16);
+        el.style.width = width + "px";
+        el.style.maxHeight = maxH + "px";
+        el.style.left = Math.max(8, Math.min(rect.right - width, window.innerWidth - width - 8)) + "px";
+        const height = Math.min(el.scrollHeight, maxH);
+        let top = rect.bottom + 6;
+        if (top + height > window.innerHeight - 8) top = Math.max(8, rect.top - height - 6);
+        el.style.top = top + "px";
+      }
+    }
+
+    toggleTagManager() {
+      if (this.tagManagerEl && this.tagManagerEl.classList.contains("is-open")) this.closeTagManager();
+      else this.openTagManager();
+    }
+
+    openTagRename(oldTag) {
+      const modal = openModal("gm-confirm-modal gm-tag-edit-modal");
+      modal.box.createDiv({ cls: "gm-confirm-title", text: t("编辑标签", "Edit tag") });
+      modal.box.createDiv({ cls: "gm-confirm-desc", text: t("修改后，所有用到这个标签的小记都会同步更新。", "All memos using this tag will be updated.") });
+      const wrap = modal.box.createDiv({ cls: "gm-tag-edit-wrap" });
+      wrap.createSpan({ cls: "gm-tag-edit-hash", text: "#" });
+      const input = wrap.createEl("input", {
+        cls: "gm-tag-edit-input",
+        attr: { type: "text", value: oldTag, "aria-label": t("标签名", "Tag name"), autocomplete: "off", spellcheck: "false" },
+      });
+      const errEl = modal.box.createDiv({ cls: "gm-tag-edit-error" });
+      const btns = modal.box.createDiv({ cls: "gm-confirm-btns" });
+      const cancelBtn = btns.createEl("button", { cls: "gm-confirm-cancel", text: t("取消", "Cancel"), attr: { type: "button" } });
+      const okBtn = btns.createEl("button", { cls: "mod-accent gm-tag-edit-save", text: t("保存", "Save"), attr: { type: "button" } });
+      cancelBtn.addEventListener("click", (evt) => {
+        evt.preventDefault();
+        modal.close();
+      });
+      let saving = false;
+      const submit = async () => {
+        if (saving) return;
+        const nextTag = input.value.trim().replace(/^#+/, "");
+        if (!nextTag) {
+          errEl.setText(t("请输入标签名", "Enter a tag name"));
+          input.focus();
+          return;
+        }
+        if (/[\s#]/.test(nextTag)) {
+          errEl.setText(t("标签名不能包含空格或 #", "Tag name cannot contain spaces or #"));
+          input.focus();
+          return;
+        }
+        if (/^\d+$/.test(nextTag)) {
+          errEl.setText(t("标签名不能只有数字", "Tag name cannot be numbers only"));
+          input.focus();
+          return;
+        }
+        if (nextTag === oldTag) {
+          modal.close();
+          return;
+        }
+        saving = true;
+        okBtn.disabled = true;
+        modal.close();
+        const res = await this.renameTag(oldTag, nextTag);
+        if (res.failed > 0) {
+          toast(t("部分小记保存失败，请重试", "Some memos failed to save. Please try again."));
+        } else if (res.count > 0) {
+          toast(t("已重命名标签 #" + oldTag + " → #" + nextTag, "Renamed #" + oldTag + " → #" + nextTag));
+        }
+      };
+      okBtn.addEventListener("click", (evt) => {
+        evt.preventDefault();
+        submit();
+      });
+      input.addEventListener("keydown", (evt) => {
+        if (evt.key === "Enter") {
+          evt.preventDefault();
+          submit();
+        }
+        evt.stopPropagation();
+      });
+      requestAnimationFrame(() => {
+        input.focus();
+        input.select();
+      });
+    }
+
+    confirmDeleteTag(tag) {
+      const total = (this.memos || []).filter((m) => m && extractMemoTags(m.body).includes(tag)).length;
+      const modal = openModal("gm-confirm-modal");
+      modal.box.createDiv({ cls: "gm-confirm-title", text: t("删除标签 #" + tag + "？", "Delete #" + tag + "?") });
+      modal.box.createDiv({
+        cls: "gm-confirm-desc",
+        text: t("会从 " + total + " 条小记的正文中移除这个标签，小记本身会保留。", "This removes the tag from " + total + " memo(s); the memos themselves stay."),
+      });
+      const btns = modal.box.createDiv({ cls: "gm-confirm-btns" });
+      const cancelBtn = btns.createEl("button", { cls: "gm-confirm-cancel", text: t("取消", "Cancel"), attr: { type: "button" } });
+      const okBtn = btns.createEl("button", { cls: "mod-warning", text: t("删除标签", "Delete tag"), attr: { type: "button" } });
+      cancelBtn.addEventListener("click", (evt) => {
+        evt.preventDefault();
+        modal.close();
+      });
+      okBtn.addEventListener("click", async (evt) => {
+        evt.preventDefault();
+        modal.close();
+        const res = await this.removeTag(tag);
+        if (res.failed > 0) {
+          toast(t("部分小记保存失败，请重试", "Some memos failed to save. Please try again."));
+        } else if (res.count > 0) {
+          toast(t("已删除标签 #" + tag, "Deleted tag #" + tag));
+        }
+      });
+    }
+
+    async renameTag(oldTag, newTag) {
+      const affected = (this.memos || []).filter((m) => m && extractMemoTags(m.body).includes(oldTag));
+      let count = 0;
+      let failed = 0;
+      for (const memo of affected) {
+        const nextBody = rewriteMemoTag(memo.body, oldTag, newTag);
+        if (nextBody === memo.body) continue;
+        const ok = await this.patchMemo(memo, { body: nextBody });
+        if (ok) count++;
+        else failed++;
+      }
+      if (this.activeTag === oldTag) this.activeTag = newTag;
+      this.render();
+      return { count, failed };
+    }
+
+    async removeTag(tag) {
+      const affected = (this.memos || []).filter((m) => m && extractMemoTags(m.body).includes(tag));
+      let count = 0;
+      let failed = 0;
+      for (const memo of affected) {
+        const nextBody = rewriteMemoTag(memo.body, tag, null);
+        if (nextBody === memo.body) continue;
+        const ok = await this.patchMemo(memo, { body: nextBody });
+        if (ok) count++;
+        else failed++;
+      }
+      if (this.activeTag === tag) this.activeTag = null;
+      this.render();
+      return { count, failed };
     }
 
     focusInput() {
@@ -4068,6 +4466,7 @@ window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\"
 
     render() {
       this.closeCardMenu();
+      this.closeTagManager();
       this._sessionBound = this.isSessionBound();
       if (this.sendMode && (!this._sessionBound || this.showArchived)) {
         this.sendMode = false;
@@ -4128,6 +4527,7 @@ window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\"
       this.tagBarEl.empty();
       this._tagCounts = tagCounts;
       this.tagMoreBtnEl = null;
+      this.tagManageBtnEl = null;
       if (tagCounts.size > 0) {
         this.tagBarEl.style.display = "";
         this.tagBarEl.classList.remove("has-overflow");
@@ -4149,6 +4549,17 @@ window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\"
           this.toggleTagMenu();
         });
         this.tagMoreBtnEl = moreBtn;
+        const manageBtn = this.tagBarEl.createEl("button", {
+          cls: "gm-tag-more gm-tag-manage",
+          attr: { type: "button", "aria-label": t("管理标签", "Manage tags"), "data-tip": t("管理标签", "Manage tags") },
+        });
+        setIcon(manageBtn, "pencil");
+        manageBtn.addEventListener("click", (evt) => {
+          evt.preventDefault();
+          evt.stopPropagation();
+          this.toggleTagManager();
+        });
+        this.tagManageBtnEl = manageBtn;
         scroll.scrollLeft = prevTagScrollLeft;
         const updateOverflowUI = () => {
           if (!this.tagScrollEl) return;
@@ -4188,6 +4599,7 @@ window.__GM_ICONS__ = {"sticky-note": "<svg xmlns=\"http://www.w3.org/2000/svg\"
         this.tagBarEl.style.display = "none";
         this.tagBarEl.classList.remove("has-overflow");
         this.closeTagMenu();
+        this.closeTagManager();
       }
 
       // 列表
