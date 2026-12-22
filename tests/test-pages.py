@@ -13,6 +13,7 @@ import sys
 import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+PLUGIN_VERSION = json.load(open(os.path.join(ROOT, "plugin.json"), encoding="utf-8"))["version"]
 UI = os.path.join(ROOT, "pro.mira", "ui")
 CHROME = os.environ.get(
     "CHROME_BIN",
@@ -377,7 +378,7 @@ CAPTURE_TEST = r"""
 SETTINGS_TEST = r"""
     await wait(500);
     assert('rendered h1 zh', q('.st-h1') && q('.st-h1').textContent === '小记设置', q('.st-h1') && q('.st-h1').textContent);
-    assert('settings version shown', q('.st-foot') && q('.st-foot').textContent.indexOf('v0.1.1') >= 0, q('.st-foot') && q('.st-foot').textContent);
+    assert('settings version shown', q('.st-foot') && q('.st-foot').textContent.indexOf('v' + window.__pluginVersion) >= 0, q('.st-foot') && q('.st-foot').textContent);
     assert('3 selects', qa('select.st-select').length === 3, 'n=' + qa('select.st-select').length);
     assert('default language auto', qa('select.st-select')[0].value === 'auto');
     assert('never-backed-up status is warn', q('.st-backup-status') && q('.st-backup-status').classList.contains('is-warn'), q('.st-backup-status') && q('.st-backup-status').textContent);
@@ -662,7 +663,7 @@ SETTINGS_MODAL_TEST = r"""
     };
     await openSettings();
     assert('settings entry opens modal', !!q('.gm-settings-modal'));
-    assert('modal version shown', q('.gm-set-about') && q('.gm-set-about').textContent.indexOf('v0.1.1') >= 0, q('.gm-set-about') && q('.gm-set-about').textContent);
+    assert('modal version shown', q('.gm-set-about') && q('.gm-set-about').textContent.indexOf('v' + window.__pluginVersion) >= 0, q('.gm-set-about') && q('.gm-set-about').textContent);
     const selects = qa('.gm-settings-modal select');
     assert('settings modal has three selects', selects.length === 3, 'n=' + selects.length);
     selects[1].value = 'full';
@@ -739,7 +740,7 @@ CARD_MENU_HOVER_TEST = r"""
 def run_suite(title, page, store, body):
     harness = (
         open(os.path.join(UI, page), encoding="utf-8").read()
-        .replace("<body>", "<body>" + STUB % json.dumps(store), 1)
+        .replace("<body>", "<body>" + "<script>window.__pluginVersion=%s;</script>" % json.dumps(PLUGIN_VERSION) + STUB % json.dumps(store), 1)
         .replace("</body>", "<script>" + WRAP % body + "</script></body>", 1)
     )
     tmp = tempfile.NamedTemporaryFile("w", suffix=".html", delete=False, encoding="utf-8")
