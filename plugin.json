@@ -8,6 +8,7 @@
       "displayName": "Jot Memos",
       "displayNameZh": "小记",
       "icon": "pro.mira/icon.png",
+      "cover": "pro.mira/cover.png",
       "permissions": [
         "session:prompt"
       ],

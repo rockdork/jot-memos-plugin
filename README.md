@@ -95,6 +95,7 @@ $P plugin dev .      # 热挂载到本机 Mira（约 0.3s 自动重载）
 ```text
 plugin.json                  Mira 插件清单（name=jot-memos，含 pro.mira 扩展）
 pro.mira/icon.png           插件卡片与市场图标
+pro.mira/cover.png          市场封面（1200×675 PNG）
 pro.mira/ui/app.html         小记面板（卡片流 / 分享图 / 编辑 / 卡片菜单）
 pro.mira/ui/capture.html     收件箱顶栏弹层速记
 pro.mira/ui/settings.html    设置与数据备份

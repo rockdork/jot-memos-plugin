@@ -9,6 +9,7 @@
 ```text
 plugin.json                 插件清单：name=jot-memos，pro.mira 扩展（apps / slots / settings），版本真源
 pro.mira/icon.png           插件卡片与市场图标（方形 PNG，≤128 KB）
+pro.mira/cover.png          市场封面（1200×675 PNG）
 pro.mira/ui/app.html        小记面板（自包含 HTML，内联脚本；scope: session）
 pro.mira/ui/capture.html    收件箱顶栏弹层（slot: inbox.header）
 pro.mira/ui/settings.html   设置与备份页
