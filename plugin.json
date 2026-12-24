@@ -1,7 +1,7 @@
 {
   "name": "jot-memos",
-  "version": "0.1.2",
-  "description": "Quick-capture memos from the Mira inbox: #tags, search, pin, archive, edit in place, share as image, and send selected memos to the current session’s agent. All memo data stays in local plugin storage.",
+  "version": "0.1.3",
+  "description": "在 Mira 收件箱里随手速记：支持 #标签、搜索、置顶、归档、原地编辑、分享成图片，还能把选中的小记发给当前会话的智能体。所有小记数据只保存在本机插件存储里。",
   "extensions": {
     "pro.mira": {
       "apiVersion": 1,
